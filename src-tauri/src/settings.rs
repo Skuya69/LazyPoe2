@@ -493,6 +493,8 @@ pub struct Settings {
     pub item_check: ItemCheck,
     /// The user's own gear, saved by hand from a copy in game (slot → item text), to compare with.
     pub my_gear: std::collections::HashMap<String, String>,
+    /// Searches kept under a name, to open them again on the trade site (newest first).
+    pub saved_searches: Vec<SavedSearch>,
     /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
     /// the user turns them on, at their own risk.
     pub chat_commands: bool,
@@ -511,6 +513,15 @@ pub struct Settings {
     /// The version whose "What's new" the user has seen. Empty in settings from before it existed
     /// (so an update shows it); a new install starts at its own version (nothing to show).
     pub last_seen_version: String,
+}
+
+/// A saved search: only ever opened in the browser, on the official trade site.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SavedSearch {
+    pub id: String,
+    pub name: String,
+    pub query: serde_json::Value,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -541,6 +552,7 @@ impl Default for Settings {
             map_check: MapCheck::default(),
             item_check: ItemCheck::default(),
             my_gear: Default::default(),
+            saved_searches: Vec::new(),
             chat_commands: false,
             options_order: Vec::new(),
             options_collapsed: Vec::new(),

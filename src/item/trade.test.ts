@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows, tradeSearch, tradeUrl, type AlwaysTick, type TradeOptions, type TradeRow } from "./trade";
+import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, activeFilters, numberIn, tradeQuery, tradeRows, tradeSearch, tradeUrl, type AlwaysTick, type TradeOptions, type TradeRow } from "./trade";
 
 /** These tests were written for 90 % and "by total": kept here, whatever the install defaults are. */
 const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90, totals: "total" as const };
@@ -470,5 +470,22 @@ describe("modifier groups", () => {
     expect(set.misc_filters.filters).toEqual({ gem_level: { min: 19, max: 19 } });
     expect(set.type_filters.filters.quality).toEqual({ min: 20 });
     expect(set.trade_filters.filters).toEqual({ indexed: { option: "1day" } });
+  });
+});
+
+describe("the More filters badge", () => {
+  const gloves = parseItem(rareGloves)!;
+  it("counts what differs from the usual search, groups apart", () => {
+    expect(activeFilters({}, gloves)).toBe(0);
+    expect(activeFilters({ groups: [{ type: "not", stats: [] }], tickedMin: 2 }, gloves)).toBe(0);
+    // The item's own corruption is the usual search; anything else is a filter.
+    expect(activeFilters({ corrupted: gloves.corrupted ? "true" : "false" }, gloves)).toBe(0);
+    expect(activeFilters({ corrupted: "any", mirrored: "any", sanctified: "false" }, gloves)).toBe(2);
+    expect(activeFilters({ itemLevel: { min: 80 }, quality: {}, indexed: "1day", collapse: true }, gloves)).toBe(3);
+    // Price: one filter, with its currency.
+    expect(activeFilters({ price: { max: 5 }, priceCurrency: "divine" }, gloves)).toBe(1);
+  });
+  it("reads a typed number, with a comma or a dot", () => {
+    expect([numberIn("1,5"), numberIn(" 20 "), numberIn("0"), numberIn(""), numberIn("abc")]).toEqual([1.5, 20, 0, undefined, undefined]);
   });
 });

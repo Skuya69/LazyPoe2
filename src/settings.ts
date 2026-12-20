@@ -176,6 +176,8 @@ export interface Settings {
   prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
   /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
+  /** Saved searches, newest first. */
+  savedSearches?: SavedSearch[];
   /** Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, off until the user turns them on. */
   chatCommands: boolean;
   /** Order of the option sections (ids); missing ones go last. */
@@ -191,6 +193,14 @@ export interface Settings {
   supporter: { name: string; code: string } | null;
   /** The version whose "What's new" was seen ("" in settings from before it existed). */
   lastSeenVersion: string;
+}
+
+/** A search kept under a name, to open it again on the trade site. */
+export interface SavedSearch {
+  id: string;
+  name: string;
+  /** What the trade site is asked, without the league (the one chosen in the options). */
+  query: object;
 }
 
 /** The trade site's listing types ("status"): Instant Buyout, Instant Buyout and In Person, In Person… */

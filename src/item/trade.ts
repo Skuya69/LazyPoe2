@@ -118,6 +118,8 @@ export interface ExtraTradeFilters {
 export interface PickedStat extends MinMax {
   text: string;
   ids: string[];
+  /** The trade site's kind ("Explicit"…), to tell the same text apart. */
+  group?: string;
 }
 export type GroupType = "and" | "not" | "count";
 /** And: all of them. Not: none of them. Count: at least `min` of them. */
@@ -663,6 +665,26 @@ function cleanMinMax(range?: MinMax): { min?: number; max?: number } | undefined
   if (range.min !== undefined && Number.isFinite(range.min)) out.min = range.min;
   if (range.max !== undefined && Number.isFinite(range.max)) out.max = range.max;
   return Object.keys(out).length ? out : undefined;
+}
+
+/** A typed number ("1,5" as "1.5"); undefined when there is none. */
+export function numberIn(text: string): number | undefined {
+  const n = text.trim() === "" ? NaN : Number(text.replace(",", "."));
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** How many of "More filters" change the usual search (the modifier groups show by themselves). */
+export function activeFilters(extra: ExtraTradeFilters, item: ParsedItem): number {
+  const ranges = [extra.emptyPrefixes, extra.emptySuffixes, extra.emptyModifiers, extra.itemLevel, extra.quality, extra.runeSockets];
+  const states = [extra.mirrored, extra.sanctified, extra.fractured, extra.desecrated];
+  return [
+    ...ranges.map((r) => !!cleanMinMax(r)),
+    ...states.map((s) => !!s && s !== "any"),
+    extra.corrupted !== undefined && extra.corrupted !== (item.corrupted ? "true" : "false"),
+    !!extra.indexed,
+    !!extra.priceCurrency || !!cleanMinMax(extra.price),
+    !!extra.collapse,
+  ].filter(Boolean).length;
 }
 
 /** The panel's item and trade filters, by the trade site's sections. */

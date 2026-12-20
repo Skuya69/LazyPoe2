@@ -1,12 +1,17 @@
 <script setup lang="ts">
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
-// search on the official trade site. LazyPoe2 sends no request to the trade site itself.
+// search on the official trade site.
 import { latestSearch } from "../item/latest-search";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
-import { withPriceCurrency, filterListingCurrencies, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
+import { filterListingCurrencies, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
 import { listingItem, type ListingItem } from "../item/listing-item";
 import { gradeColourOf, hasScores, itemGrades, itemVerdict, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
+import MoreFilters from "./MoreFilters.vue";
+import StatGroups from "./StatGroups.vue";
+import SavedSearches from "./SavedSearches.vue";
+import { MAX_NAME, saveSearch } from "../saved-searches";
+import type { SaleType } from "../settings";
 import { tiersTooltip } from "../item/tiers-tooltip";
 import { currentModTiers } from "../item/possible-mods";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
@@ -17,11 +22,13 @@ import { t } from "../i18n";
 import type { ParsedItem } from "../item/parser";
 import {
   DEFAULT_TRADE_OPTIONS,
+  numberIn,
   presetPicks,
   SALE_TYPES,
   tradeQuery,
   tradeRows,
   tradeUrl,
+  type ExtraTradeFilters,
   type Picks,
   type Preset,
   type RowGroup,
@@ -92,6 +99,10 @@ function setLevelLimit(text: string) {
 }
 /** The rarity searched: as the options say at first ("any": every rarity but unique). */
 const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
+/** Which listings: as the options say at first, changed in "More filters". */
+const sale = ref<SaleType>(opts.value.saleType);
+/** "More filters" and the modifier groups: for this item only. */
+const extra = ref<ExtraTradeFilters>({});
 const preset = ref<Preset>("similar");
 const picks = ref<Picks>({});
 
@@ -99,6 +110,10 @@ function apply(p: Preset) {
   preset.value = p;
   picks.value = presetPicks(found.value, p, { ...opts.value, sameBase: sameBase.value });
 }
+/** The name typed for the search being saved (undefined: not saving one). */
+const saving = ref<string>();
+/** What became of it: "Saved" or the error. */
+const saved = ref("");
 // A new item: back to the options' defaults.
 watch(
   found,
@@ -107,6 +122,10 @@ watch(
     maxRequiredLevel.value = false;
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
     levelLimit.value = props.item.requiredLevel ?? 1;
+    sale.value = opts.value.saleType;
+    extra.value = {};
+    saving.value = undefined;
+    saved.value = "";
     apply("similar");
   },
   { immediate: true },
@@ -193,13 +212,40 @@ function tickAll(on: boolean) {
 }
 
 const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r.key]?.checked).length);
-const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
-const priceCurrency=ref("");
+const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === sale.value)?.label ?? ""));
+/** The ticked rows the trade site counts as modifiers (defences and DPS are always required). */
+const tickedMods = computed(() => found.value.rows.filter((r) => r.target.kind === "stat" && picks.value[r.key]?.checked).length);
+function setTickedMin(value: number | undefined) {
+  extra.value = { ...extra.value, tickedMin: value };
+}
 const excludedCurrencies=ref<string[]>([]);
 const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+  tradeQuery(
+    found.value,
+    picks.value,
+    { ...opts.value, saleType: sale.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined, extra: extra.value },
+    props.item,
+  );
+
+/** "Save search": kept in the settings under the name typed, as it would be opened now. */
+async function save() {
+  if (!saving.value?.trim()) return;
+  try {
+    await saveSearch(saving.value, currentQuery());
+    saving.value = undefined;
+    saved.value = t("Saved. Find it in “Saved searches”.");
+  } catch (e) {
+    saved.value = String(e);
+  }
+  nextTick(() => emit("layout"));
+}
+function startSaving() {
+  saving.value = saving.value === undefined ? (props.item.name ?? props.item.baseLabel ?? props.item.baseType) : undefined;
+  saved.value = "";
+  nextTick(() => emit("layout"));
+}
 
 defineExpose({ search });
 /** Opens the search on the trade site, in the browser. */
@@ -217,9 +263,8 @@ interface Listing {
   seller: string;
   /** Full account name ("Name#1234"), for the trade site's seller filter. */
   account: string;
-  /** Instant Buyout (the trade site's "Travel to Hideout"). */
+  /** Instant Buyout. */
   instant?: boolean;
-  hideoutToken?: string;
   indexed: string;
   ilvl?: number;
   corrupted?: boolean;
@@ -228,9 +273,6 @@ interface Listing {
 }
 type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; exclusions:string[]; currencyHidden:number; unpriced:number };
 const results = ref<SearchResults | null>(null);
-/** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
-const loggedIn = ref(false);
-invoke<boolean>("trade_login_status").then((v) => (loggedIn.value = v), () => {});
 /** "Name#1234" or "Name": the user's own account, whose listings are left out. */
 const own = computed(() => opts.value.account?.trim().toLowerCase() ?? "");
 const isOwn = (account: string) => {
@@ -238,7 +280,6 @@ const isOwn = (account: string) => {
   const a = account.toLowerCase();
   return own.value.includes("#") ? a === own.value : a.replace(/#\d+$/, "") === own.value;
 };
-const travelled = ref<Record<string, string>>({});
 /** The listings whose item is shown under their row. */
 const opened = ref<Record<string, boolean>>({});
 function toggleItem(l: Listing) {
@@ -275,8 +316,6 @@ async function fetchMore() {
         account: x.listing?.account?.name ?? "",
         // Use the immutable context of this result set, not message presence or live settings.
         instant: instantBuyoutFromSearch(r.query),
-        // Only with the user's login: the ticket the trade site's Travel to Hideout button sends.
-        hideoutToken: x.listing?.hideout_token,
         indexed: x.listing?.indexed ?? "",
         ilvl: x.item?.ilvl,
         corrupted: x.item?.corrupted,
@@ -319,29 +358,9 @@ watch([found, () => props.league], () => {
   searchPrices();
 }, { immediate: true });
 
-/** The search on the trade site (to see the item, or use its Travel to Hideout button). */
-/** Travel to the seller's hideout, as the trade site's button (one click, one request). */
-async function travel(l: Listing) {
-  if (!loggedIn.value || !l.hideoutToken) {
-    priceError.value = loggedIn.value ? "This listing has no travel ticket. Open it on the official trade site." : t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check.");
-    nextTick(() => emit("layout"));
-    return;
-  }
-  travelled.value[l.id] = "…";
-  try {
-    await invoke("trade_travel", { token: l.hideoutToken });
-    travelled.value[l.id] = t("Travelling…");
-    // On the way: the overlay steps aside.
-    await invoke("hide_overlay");
-  } catch (e) {
-    travelled.value[l.id] = "";
-    priceError.value = errorText(e);
-  }
-}
-
 /**
  * One listing on the trade site: the trade site can't open a single listing, so the search is
- * opened limited to its seller (their item first, with its Travel to Hideout or whisper button).
+ * opened limited to its seller (their item first).
  */
 function openListing(l: Listing) {
   const query = currentQuery() as { query: { filters?: Record<string, any> } };
@@ -460,21 +479,49 @@ function openListing(l: Listing) {
 
     <p v-if="found.unknown.length" class="unknown">{{ t("Not on the trade site:") }} {{ found.unknown.join(" · ") }}</p>
 
-    <p class="help">Payment currency filters apply to this search. Change them, then press Search prices.</p>
-    <details @toggle="nextTick(() => emit('layout'))">
-      <summary>Listing currency filters — this search only</summary>
-      <label>Only listings priced in <select v-model="priceCurrency"><option value="">Any currency</option><option v-for="id in SEARCH_PRICE_CURRENCIES" :key="id" :value="id">{{ id==='exalted_divine' ? 'Exalted or Divine' : currencyName(id) }}</option></select></label>
-      <p>Hide these currencies from fetched listings:</p>
-      <label v-for="id in exclusionChoices" :key="id"><input v-model="excludedCurrencies" type="checkbox" :value="id" />{{ currencyName(id) }}</label>
-      <p>Exclusions are local. At most three batches of ten IDs are fetched per search, respecting trade cooldowns. Results can be partial; excluded offers may fill those batches. The official-site link applies the server currency choice only.</p>
+    <label v-if="tickedMods > 1" class="check base" :title="t('Instead of all of them: items with only some of the ticked modifiers (Count on the trade site). Defences and DPS stay required.')">
+      <input type="checkbox" :checked="extra.tickedMin !== undefined" @change="setTickedMin(extra.tickedMin === undefined ? tickedMods - 1 : undefined)" />
+      {{ t("At least") }}
+      <input
+        class="level"
+        type="number"
+        min="1"
+        :max="tickedMods"
+        :value="Math.min(extra.tickedMin ?? tickedMods, tickedMods)"
+        @change="setTickedMin(numberIn(($event.target as HTMLInputElement).value))"
+        @click.stop
+      />
+      {{ t("of the {n} ticked modifiers", { n: tickedMods }) }}
+    </label>
+    <div v-if="!item.gem" class="group">
+      <h3>{{ t("Other modifiers") }}</h3>
+      <StatGroups :model-value="extra.groups ?? []" @update:model-value="extra = { ...extra, groups: $event }" @layout="emit('layout')" />
+    </div>
+    <MoreFilters v-model="extra" v-model:sale="sale" :item="item" :usual-sale="opts.saleType" @layout="emit('layout')" />
+    <details class="fold" @toggle="nextTick(() => emit('layout'))">
+      <summary>{{ t("Hide some currencies") }}<template v-if="excludedCurrencies.length"> ({{ excludedCurrencies.length }})</template></summary>
+      <div class="currencies">
+        <label v-for="id in exclusionChoices" :key="id" class="check"><input v-model="excludedCurrencies" type="checkbox" :value="id" />{{ currencyName(id) }}</label>
+      </div>
+      <p class="help">{{ t("Hides prices in these currencies here, in the overlay only: the trade site can't leave currencies out, so fewer prices may show.") }}</p>
     </details>
     <footer class="actions">
       <button class="primary" :disabled="loading" @click="searchPrices">
         {{ loading ? t("Searching…") : t("Search prices") }} ({{ checkedCount }})
       </button>
       <button :title="t('Search on the trade site (opens your browser)')" @click="search">{{ t("Trade site") }} ↗</button>
+      <button :class="{ active: saving !== undefined }" :title="t('Keep this search, to open it again on the trade site')" @click="startSaving">{{ t("Save search") }}</button>
       <button @click="emit('back')">{{ t("Back to the mods") }}</button>
     </footer>
+    <div v-if="saving !== undefined" class="save">
+      <input v-model="saving" type="text" :maxlength="MAX_NAME" :aria-label="t('Name of the search')" :placeholder="t('Name of the search')" @keydown.enter="save" />
+      <button :disabled="!saving.trim()" @click="save">{{ t("Save") }}</button>
+    </div>
+    <p v-if="saved" class="help">{{ saved }}</p>
+    <details class="fold" @toggle="nextTick(() => emit('layout'))">
+      <summary>{{ t("Saved searches") }}</summary>
+      <SavedSearches @layout="nextTick(() => emit('layout'))" />
+    </details>
 
     <section v-if="results || priceError" class="prices">
       <p v-if="priceError" class="error">{{ priceError }}</p>
@@ -510,20 +557,8 @@ function openListing(l: Listing) {
                   <circle cx="12" cy="12" r="2.8" fill="currentColor" />
                 </svg>
               </button>
-              <span v-if="travelled[l.id]" class="travelled">{{ travelled[l.id] }}</span>
               <button
-                v-else-if="l.instant"
-                class="hideout"
-                :class="{ off: !loggedIn || !l.hideoutToken }"
-                :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
-                @click="travel(l)"
-              >
-                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-                  <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                </svg>
-              </button>
-              <button
-                :title="t('Open on the trade site, to see the item or travel to the seller\'s hideout')"
+                :title="t('Open on the trade site')"
                 @click="openListing(l)"
               >
                 ↗
@@ -617,6 +652,14 @@ function openListing(l: Listing) {
 .slider:hover::-webkit-slider-thumb { filter: brightness(1.25); }
 .counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #8a8170; }
 .unknown { color: #8a8170; font-size: 0.75em; margin: 0.3rem 0 0; }
+.fold summary { color: #a59e8a; font-size: 0.85em; cursor: pointer; }
+.currencies { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); margin: 0.2rem 0; }
+.help { color: #8a8170; font-size: 0.8em; margin: 0.2rem 0; }
+.save { display: flex; gap: 0.3rem; }
+.save input { flex: 1; background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit; font-size: 0.85em; }
+.save button { background: #1f3a2f; color: #2fd6a6; border: 1px solid #2fd6a6; border-radius: 4px; padding: 0.2rem 0.7rem; cursor: pointer; font: inherit; font-size: 0.85em; }
+.save button:disabled { opacity: 0.5; cursor: default; }
+.actions button.active { border-color: #2fd6a6; color: #2fd6a6; }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
 .actions .primary { flex: 1; background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }
 .min::placeholder { color: #5a5446; }
@@ -650,9 +693,6 @@ function openListing(l: Listing) {
 .listed .tier { margin-right: 0.35rem; font-size: 0.8em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
 .listed .corrupted { margin-top: 0.2rem; color: #e05a4f; }
 .prices .go button + button { margin-left: 0.2rem; }
-.prices .go .hideout { color: #e8c477; vertical-align: middle; line-height: 1; padding: 0.1rem 0.3rem; }
-.prices .go .hideout.off { opacity: 0.45; }
-.prices .travelled { color: #2fd6a6; font-size: 0.85em; }
 .prices .go button, .prices .more { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
 .prices .more { margin-top: 0.3rem; color: #c9c2ad; padding: 0.1rem 0.6rem; }
 td.score {

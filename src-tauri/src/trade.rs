@@ -3,15 +3,14 @@
 //! allow (no CORS). Only on the user's request (opening the price check, or its Search button),
 //! two requests a check, within the limits the trade site sends back in its headers.
 //!
-//! With the user's trade-site login (opt-in, trade_session.rs), listings come with their
-//! "Travel to Hideout" ticket, and one click sends it, as the trade site's button does.
+//! Read-only and anonymous: no trade-site login is ever asked, kept or sent, and nothing here
+//! whispers, buys or travels.
 
 use std::collections::VecDeque;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use serde_json::{Value, json};
-use tauri::AppHandle;
+use serde_json::Value;
 use tauri_plugin_http::reqwest;
 
 const API: &str = "https://www.pathofexile.com/api/trade2";
@@ -63,12 +62,17 @@ impl Limiter {
             .max()
     }
 
+    /// No request before `until`, nor before a longer wait already known.
+    fn block(&mut self, until: Instant) {
+        self.blocked_until = Some(self.blocked_until.map_or(until, |known| known.max(until)));
+    }
+
     /// Reads the limits from a response: "X-Rate-Limit-Ip: 5:10:60,15:60:300" (max:period:penalty).
     fn learn(&mut self, headers: &reqwest::header::HeaderMap, now: Instant) {
         let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
         let Some(policies) = text("x-rate-limit-rules") else { return };
         let mut rules = Vec::new();
-        for policy in policies.split(',') {
+        for policy in policies.split(',').map(|p| p.trim().to_ascii_lowercase()) {
             let parse = |s: String| -> Vec<Vec<u64>> {
                 s.split(',').map(|r| r.split(':').filter_map(|n| n.parse().ok()).collect()).collect()
             };
@@ -81,7 +85,7 @@ impl Limiter {
                 if let Some(&[_, _, restricted]) = states.get(i).map(|s| &s[..])
                     && restricted > 0
                 {
-                    self.blocked_until = Some(now + Duration::from_secs(restricted));
+                    self.block(now + Duration::from_secs(restricted));
                 }
             }
         }
@@ -94,7 +98,6 @@ impl Limiter {
 struct Limits {
     search: Limiter,
     fetch: Limiter,
-    whisper: Limiter,
     exchange: Limiter,
 }
 
@@ -103,7 +106,6 @@ struct Limits {
 enum Kind {
     Search,
     Fetch,
-    Whisper,
     Exchange,
 }
 
@@ -115,20 +117,18 @@ fn with_limiter<T>(kind: Kind, f: impl FnOnce(&mut Limiter) -> T) -> T {
     let limits = limits.get_or_insert_with(|| Limits {
         search: Limiter::new(&[(5, 10), (15, 60), (30, 300)]),
         fetch: Limiter::new(&[(12, 4), (16, 12)]),
-        whisper: Limiter::new(&[(10, 10)]),
         exchange: Limiter::new(&[(5, 15), (10, 90), (30, 300)]),
     });
     f(match kind {
         Kind::Search => &mut limits.search,
         Kind::Fetch => &mut limits.fetch,
-        Kind::Whisper => &mut limits.whisper,
         Kind::Exchange => &mut limits.exchange,
     })
 }
 
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent(concat!("LazyPoe2/", env!("CARGO_PKG_VERSION"), " (github.com/andyanthoine/LazyPoe2)"))
+        .user_agent(concat!("LazyPoe2-fork/", env!("CARGO_PKG_VERSION")))
         .timeout(Duration::from_secs(15))
         .build()
         .map_err(|e| e.to_string())
@@ -146,7 +146,7 @@ async fn send(kind: Kind, request: reqwest::RequestBuilder) -> Result<Value, Str
     let status = response.status();
     if status.as_u16() == 429 {
         let secs = response.headers().get("retry-after").and_then(|v| v.to_str().ok()?.parse().ok()).unwrap_or(60);
-        with_limiter(kind, |l| l.blocked_until = Some(now + Duration::from_secs(secs)));
+        with_limiter(kind, |l| l.block(now + Duration::from_secs(secs)));
         return Err(format!("wait:{secs}"));
     }
     let body = response.bytes().await.map_err(|e| e.to_string())?;
@@ -169,68 +169,25 @@ pub async fn trade_search(league: String, query: Value) -> Result<Value, String>
 }
 
 /// The sellers of a currency-like item on the trade site's exchange (cheapest first, up to 100,
-/// with their offers): { total, result: { id: listing } }. With the user's login, the Instant
-/// Buyout ones may carry a hideout ticket.
+/// with their offers): { total, result: { id: listing } }.
 #[tauri::command]
-pub async fn trade_exchange(app: AppHandle, league: String, query: Value) -> Result<Value, String> {
+pub async fn trade_exchange(league: String, query: Value) -> Result<Value, String> {
     let url = format!("{API}/exchange/poe2/{}", urlencode(&league));
     crate::debug::line(format!("[trade] exchange in {league}"));
     let request = client()?.post(url).header("Content-Type", "application/json").body(query.to_string());
-    let result = send(Kind::Exchange, with_login(&app, request)).await?;
+    let result = send(Kind::Exchange, request).await?;
     crate::debug::line(format!("[trade] {} exchange offers", result["total"]));
     Ok(result)
 }
 
 /// The listings (price, seller, item) of up to 10 ids of a search.
 #[tauri::command]
-pub async fn trade_fetch(app: AppHandle, search_id: String, ids: Vec<String>) -> Result<Value, String> {
+pub async fn trade_fetch(search_id: String, ids: Vec<String>) -> Result<Value, String> {
     if ids.is_empty() || ids.len() > FETCH_MAX || !ids.iter().chain([&search_id]).all(|s| s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
         return Err("bad listing ids".into());
     }
     let url = format!("{API}/fetch/{}?query={search_id}", ids.join(","));
-    Ok(send(Kind::Fetch, with_login(&app, client()?.get(url))).await?["result"].take())
-}
-
-/// Adds the user's login, if they gave one: the listings then carry their hideout ticket.
-fn with_login(app: &AppHandle, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
-    match crate::trade_session::get(app) {
-        Some(id) => request.header("Cookie", format!("POESESSID={id}")),
-        None => request,
-    }
-}
-
-/// Travel to the seller's hideout: what the trade site's button sends, with the listing's ticket.
-#[tauri::command]
-pub async fn trade_travel(app: AppHandle, token: String) -> Result<(), String> {
-    if crate::trade_session::get(&app).is_none() {
-        return Err("No trade-site login: add it in Options → Price check.".into());
-    }
-    crate::debug::line("[trade] travel to hideout requested");
-    let request = client()?
-        .post(format!("{API}/whisper"))
-        .header("Content-Type", "application/json")
-        .header("X-Requested-With", "XMLHttpRequest")
-        .header("Origin", "https://www.pathofexile.com")
-        .header("Referer", "https://www.pathofexile.com/trade2")
-        .body(json!({ "token": token }).to_string());
-    let answer = send(Kind::Whisper, with_login(&app, request)).await.map_err(|e| {
-        crate::debug::line(format!("[trade] travel failed: {e}"));
-        e
-    })?;
-    if answer["success"].as_bool() == Some(false) {
-        return Err("the trade site refused (logged out, or the item is gone?)".into());
-    }
-    Ok(())
-}
-
-/// The account name of the login ("Name#1234"), to hide the user's own listings. None if the
-/// site doesn't say (the user can type it in the options).
-pub async fn account_name(app: &AppHandle) -> Option<String> {
-    let request = with_login(app, client().ok()?.get("https://www.pathofexile.com/character-window/get-account-name"));
-    let answer: Value = serde_json::from_slice(&request.send().await.ok()?.bytes().await.ok()?).ok()?;
-    let name = answer["accountName"].as_str()?.to_string();
-    crate::debug::line("[trade] login checked: account found");
-    Some(name)
+    Ok(send(Kind::Fetch, client()?.get(url)).await?["result"].take())
 }
 
 fn urlencode(text: &str) -> String {
@@ -259,6 +216,25 @@ mod tests {
         // 2 sent of 3: the margin keeps the third for the user's own use of the site.
         assert_eq!(limiter.wait(now + Duration::from_secs(1)), Some(10));
         assert_eq!(limiter.wait(now + Duration::from_secs(11)), None);
+    }
+
+    #[test]
+    fn learns_every_policy_and_keeps_the_longest_wait() {
+        let now = Instant::now();
+        let mut limiter = Limiter::new(&[(3, 10)]);
+        let mut headers = reqwest::header::HeaderMap::new();
+        for (name, value) in [
+            ("x-rate-limit-rules", "Ip, Account"),
+            ("x-rate-limit-ip", "5:10:60"),
+            ("x-rate-limit-ip-state", "5:10:60"),
+            ("x-rate-limit-account", "3:5:10"),
+            ("x-rate-limit-account-state", "1:5:10"),
+        ] {
+            headers.insert(name, value.parse().unwrap());
+        }
+        limiter.learn(&headers, now);
+        assert_eq!(limiter.rules.len(), 2);
+        assert_eq!(limiter.wait(now), Some(61));
     }
 
     #[test]

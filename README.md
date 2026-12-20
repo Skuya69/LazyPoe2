@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows%2010%20%2F%2011-4C8DFF?style=for-the-badge&logo=windows" alt="Download"></a>
+  <a href="../../actions/workflows/build.yml"><img src="https://img.shields.io/badge/Download-Windows%2010%20%2F%2011-4C8DFF?style=for-the-badge&logo=windows" alt="Download"></a>
   &nbsp;
   <a href="https://discord.gg/97XVhFRtr5"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
   &nbsp;
@@ -25,6 +25,15 @@
   &nbsp;
   <img src="docs/price-check.png" width="300" alt="The price check on a rare dagger: its DPS and modifiers with their tiers, the best ones ticked, and the cheapest offers">
 </p>
+
+> **This is a fork** of [andyanthoine/LazyPoe2](https://github.com/andyanthoine/LazyPoe2), not an official release. What it changes:
+>
+> - **More filters** in the price check, as on the official trade site: open prefixes and suffixes, item level, quality, rune sockets, corrupted, mirrored, sanctified, fractured, desecrated, listing type and age, buyout price, one listing per account. Based on FXKrueger's work in [PR 14](https://github.com/andyanthoine/LazyPoe2/pull/14) of the original.
+> - **Other modifiers**, found while typing ("all spell", arrows, Enter), in **And / Not / Count** groups; and "at least N of the ticked modifiers".
+> - **Saved searches**: one click opens them on the trade site with every filter filled in, ready for its own Live Search.
+> - **No trade-site login and no travel to hideout**: the fork never asks for a POESESSID and only reads prices.
+> - **One screen read per key press**: price labels go away after 20 seconds, or when the game loses the focus.
+> - **No automatic updates**, and English by default.
 
 ---
 
@@ -74,7 +83,7 @@ One optional feature goes beyond these rules and is **off by default**: chat com
 - ⇄ **Compare with your gear** — copy your own item in game and click **This is my gear**: other items of that slot get a **Compare** button, side by side with yours (gear score, defences, damage, totals). Saved by hand only: reading what your character wears from the game would break GGG's rules.
 - 🧩 **Rules your way** — pick how rules apply: **global** (one rule per modifier for every item), **global with exceptions** (other tiers for some item types, like life on helmets), or **by item type** only. Options → Item check lists every equipment modifier, with where it rolls and a search.
 - 👤 **Build profiles** — one per character: each has its own map marks and item rules, and the overlay can switch between them.
-- 💾 **Backup** — Options → Backup exports your settings to a file and imports them back (another PC, a reinstall), or shares only your build profiles with a friend. Your trade-site login, account name and supporter code are left out unless you choose otherwise.
+- 💾 **Backup** — Options → Backup exports your settings to a file and imports them back (another PC, a reinstall), or shares only your build profiles with a friend. Your account name and supporter code are left out unless you choose otherwise.
 
 **Price check**
 
@@ -82,11 +91,10 @@ One optional feature goes beyond these rules and is **off by default**: chat com
 - ⚙️ **Search your way** — the listings (Instant Buyout by default), the tiers ticked (T1 to T2, or the item's best ones), totals searched by total, by modifier or both, totals always ticked (defences, resistances, life, attributes, DPS), or everything / nothing ticked at first.
 - 💎 **Uniques** — the lines whose value was rolled are ticked (or all, or none), with runes and granted skills listed.
 - 🪙 **Currency and stackables** — currency, essences, runes, soul cores, fragments, omens…: **Alt + V** shows the poe.ninja price for one and for the stack, its last 7 days and the volume traded; **Alt + F** also lists the currency exchange's sellers.
-- 🏠 **Travel to the seller's hideout** *(optional)* — add your trade-site login in the options, and the house button next to an offer takes you there. Your own listings are hidden from the prices; the login stays on your PC and is never written to the log.
 
 **Reading the screen** *(experimental, can be turned off)*
 
-- 👁️ **Alt + B** reads the game window with Windows' own text recognition, only when you press it: on the **Runeshape tome**, each rune's poe.ninja price appears beside its line until you close the tome; on the **Well of Souls**, the tier of each option for the item you last checked.
+- 👁️ **Alt + B** reads the game window with Windows' own text recognition, only when you press it: on the **Runeshape tome**, each rune's poe.ninja price appears beside its line for 20 seconds; on the **Well of Souls**, the tier of each option for the item you last checked.
 
 **Everything else**
 
@@ -96,9 +104,9 @@ One optional feature goes beyond these rules and is **off by default**: chat com
 - 📍 **A pin** keeps the main window above the game, and a **What's new** page shows once after each update.
 - 🧭 Equipment, jewels, flasks, charms, waystones and tablets.
 - 💬 **Tooltips that stay out of the way** — hover a line for every tier and more, in the app's own style, never over the text you're pointing at.
-- ⬆️ **Updates in one click**, a log and a "Copy diagnostic info" button for bug reports.
+- 🧾 A log and a "Copy diagnostic info" button for bug reports.
 - 🎙️ **Record a problem** — something goes wrong? Start a recording in Options → About, do it again, stop, and copy the report: it shows what LazyPoe2 did (shortcuts, the game window, the item read, what the overlay showed). Questions and reports are welcome on [Discord](https://discord.gg/97XVhFRtr5).
-- 🇫🇷 **English and French** — the interface (⚙ Options → Language, Windows language by default), and items copied from a French game client.
+- 🇫🇷 **English and French** — the interface (⚙ Options → Language, English by default), and items copied from a French game client.
 - 🪶 **Lives in the system tray**, starts with Windows if you want, opens from a hot corner or a shortcut, and only one copy runs at a time.
 - 🔄 **Up to date without new versions** — the mod data is refreshed every day and downloaded by the app.
 
@@ -106,7 +114,7 @@ Mod data comes from [RePoE PoE2](https://repoe-fork.github.io/poe2/) (extracted 
 
 ## Download
 
-Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe2_x.y.z_x64-setup.exe`) and run it. No administrator rights needed.
+Get the installer from the [**latest successful build**](../../actions/workflows/build.yml) (open it, then *Artifacts* → **LazyPoe2-installer**; needs a GitHub account), unzip it and run it. No administrator rights needed.
 
 > **"Windows protected your PC"?** The installer isn't code-signed (certificates are expensive for a free tool). Click **More info → Run anyway**.
 
@@ -119,15 +127,15 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 ## FAQ
 
-**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check. They see your IP address, like any visit to these sites. If you add your trade-site login for hideout travel, it is only sent to pathofexile.com. Settings are stored in `%APPDATA%\com.lazypoe2.app`.
+**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check. They see your IP address, like any visit to these sites. Settings are stored in `%APPDATA%\com.lazypoe2.app`.
 
-**Will the price check get me rate-limited?** Each price check is one search, plus one request per 10 prices. LazyPoe2 follows the trade site's limits and tells you when to wait.
+**Will the price check get me rate-limited?** Each price check is one search, plus one request per 10 prices. LazyPoe2 follows the trade site's limits and tells you when to wait. It uses the same public but undocumented API as Exiled Exchange 2: GGG has neither approved nor guaranteed it.
 
 **Are the mod chances exact?** They are the game's spawn weights as published by [poe2db](https://poe2db.tw/), so they are as good as that data. A few mods have no known weight (shown as **?**), and desecrated mods have none at all, so no chance is shown for abyssal bones. For a few item classes (swords, axes, daggers, claws, flails, traps, some shields) poe2db has no weights yet: the chances use the same mods' weights on other items, and the tooltip says so. Flasks, charms and jewels have none. It's marked experimental: turn it off in ⚙ Options → Experimental if you prefer.
 
 **Does it need an update after each game patch?** Usually not: the mod data is refreshed every day on this repository, and LazyPoe2 downloads it by itself (once a day). New versions of the app are only needed for new features.
 
-**How do I update it?** When a new version is out, a banner appears at the top of the main window: one click downloads it from this page's releases, checks its signature, installs it and restarts, keeping your settings.
+**How do I update it?** Download the newest build and run it over the old one: your settings are kept.
 
 **Something went wrong, is there a log?** Yes: `lazypoe2.log` in `%LOCALAPPDATA%\com.lazypoe2.app\logs`. It stays on your PC and never grows past about 512 KB. Open it with **Open the log** in the settings. The easiest way to share it: **Copy diagnostic info**, then paste it in a [bug report](../../issues/new). It has your settings and the end of the log, but no donor name or code.
 
@@ -156,6 +164,7 @@ npm install
 npm run tauri dev      # development
 npm test               # tests
 npm run data           # refresh the mod data from RePoE and poe2db
+npm run data:stats     # refresh the trade site's modifier list ("Add a modifier")
 npm run tauri build    # installer
 ```
 

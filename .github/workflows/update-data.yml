@@ -15,6 +15,8 @@ permissions:
 
 jobs:
   update:
+    # Forks use the original's data (src/mod-data.ts): nothing to refresh here.
+    if: github.repository == 'andyanthoine/LazyPoe2'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

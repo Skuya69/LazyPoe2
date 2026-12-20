@@ -4,9 +4,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { getSettings, saveSettings, type Settings } from "../settings";
-import { checkForUpdate, installUpdate, updateState } from "../updates";
-import { AUTHOR_HANDLE, DISCORD_URL, DONATE_URL, REPO_URL as REPO } from "../links";
+import { getSettings, type Settings } from "../settings";
+import { AUTHOR_HANDLE, DISCORD_URL, DONATE_URL, ORIGINAL_URL, REPO_URL as REPO } from "../links";
 import { t } from "../i18n";
 import { debugReport, debugState, openDebugReport, setRecording, watchDebugState } from "../debug";
 
@@ -28,11 +27,6 @@ watch(
 );
 const donorName = ref("");
 const donorCode = ref("");
-
-async function toggleDailyCheck() {
-  if (!settings.value) return;
-  settings.value = await saveSettings({ checkUpdates: !settings.value.checkUpdates });
-}
 
 async function copyDiagnostic() {
   try {
@@ -141,24 +135,14 @@ async function copyHandle() {
       <span class="muted">{{ t(" · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs") }}</span>
     </p>
 
-    <div class="row">
-      <button :disabled="updateState.checking" @click="checkForUpdate(true)">
-        {{ t(updateState.checking ? "Checking…" : "Check for updates") }}
-      </button>
-      <label class="check">
-        <input type="checkbox" :checked="settings.checkUpdates" @change="toggleDailyCheck" />
-        {{ t("Check once a day") }}
-      </label>
-      <span v-if="updateState.message" class="muted">{{ t(updateState.message) }}</span>
-      <button v-if="updateState.available && updateState.progress === null" class="primary" @click="installUpdate">
-        {{ t("Install {version} and restart", { version: updateState.available.version }) }}
-      </button>
-      <span v-if="updateState.progress !== null" class="muted">{{ t("Downloading… {percent}%", { percent: updateState.progress }) }}</span>
-    </div>
+    <p class="line muted">
+      {{ t("This is a fork: it doesn't update itself (an update from the original would remove the fork's changes). New builds are on its GitHub page.") }}
+    </p>
 
     <div class="row">
       <button @click="showWhatsNew">{{ t("What's new") }}</button>
       <button @click="openUrl(REPO)">{{ t("GitHub page") }}</button>
+      <button @click="openUrl(ORIGINAL_URL)">{{ t("Original LazyPoe2") }}</button>
       <button @click="openUrl(DISCORD_URL)">{{ t("Discord server") }}</button>
       <button @click="openUrl(`${REPO}/issues`)">{{ t("Send feedback") }}</button>
       <button @click="copyDiagnostic">{{ t("Copy diagnostic info") }}</button>

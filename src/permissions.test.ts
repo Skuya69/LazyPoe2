@@ -108,7 +108,7 @@ describe("window permissions", () => {
   });
 
   it("only the main window has the sensitive ones", () => {
-    const sensitive = /export|import|trade-login-(?:set|clear)|unlock|updater|process|autostart/;
+    const sensitive = /export|import|unlock|updater|process|autostart/;
     expect([...allowed(overlayCap), ...allowed(labelsCap)].filter((p) => sensitive.test(p))).toEqual([]);
   });
 });

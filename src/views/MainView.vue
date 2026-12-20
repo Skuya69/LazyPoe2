@@ -13,7 +13,6 @@ import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
 import { invoke } from "@tauri-apps/api/core";
-import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
 import { prices, refreshPrices } from "../prices";
 import { marketName } from "../item/market";
@@ -104,7 +103,6 @@ onMounted(async () => {
   watchDebugState();
   try {
     settings.value = await getSettings();
-    dailyUpdateCheck();
     refreshPrices(settings.value.prices);
     refreshModData();
     refreshSupporter();
@@ -153,11 +151,6 @@ onUnmounted(() => {
     <div v-if="debugState.recording" class="recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}
       <button @click="optionsOpen = true">{{ t("Options") }}</button>
-    </div>
-    <div v-if="updateState.available" class="update-banner">
-      {{ t("LazyPoe2 {version} is available.", { version: updateState.available.version }) }}
-      <button v-if="updateState.progress === null" @click="installUpdate">{{ t("Install and restart") }}</button>
-      <span v-else>{{ t("Downloading… {percent}%", { percent: updateState.progress }) }}</span>
     </div>
     <template v-if="optionsOpen">
       <h1 class="options-title">{{ t("Options") }}</h1>
@@ -219,11 +212,6 @@ onUnmounted(() => {
 .recording-banner button { margin-left: auto; background: #3a1512; color: #ff8a7e; border: 1px solid #e0574a; padding: 0.1rem 0.6rem; cursor: pointer; }
 .recording-banner .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: #ff4b3e; animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
-.update-banner {
-  display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0.4rem 0.7rem;
-  border: 1px solid #2fd6a6; border-radius: 4px; background: #10302a; color: #e8e2d0;
-}
-.update-banner button { background: #2fd6a6; color: #0f0d0a; border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
 .error { color: #e07a5f; }
 .guide-folded { color: #a59d8a; margin-bottom: 0.6rem; }
 .guide-folded summary { cursor: pointer; margin-bottom: 0.4rem; }

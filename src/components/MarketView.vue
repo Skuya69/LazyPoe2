@@ -57,9 +57,6 @@ const offers = ref<Offer[] | null>(null);
 const total = ref(0);
 const loading = ref(false);
 const error = ref("");
-const loggedIn = ref(false);
-invoke<boolean>("trade_login_status").then((v) => (loggedIn.value = v), () => {});
-const travelled = ref<Record<string, string>>({});
 /** "Name#1234" or "Name": the user's own offers are left out. */
 const own = computed(() => props.options?.account?.trim().toLowerCase() ?? "");
 const isOwn = (account: string) => {
@@ -95,27 +92,6 @@ async function loadSellers() {
   }
 }
 
-/** Travel to the seller's hideout, as the trade site's button (one click, one request). */
-async function travel(o: Offer) {
-  if (!loggedIn.value || !o.hideoutToken) {
-    error.value = loggedIn.value
-      ? t("This seller can't be visited from here: open the exchange on the trade site.")
-      : t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check.");
-    layout();
-    return;
-  }
-  travelled.value[o.id] = "…";
-  try {
-    await invoke("trade_travel", { token: o.hideoutToken });
-    travelled.value[o.id] = t("Travelling…");
-    await invoke("hide_overlay");
-  } catch (e) {
-    travelled.value[o.id] = "";
-    error.value = errorText(e);
-    layout();
-  }
-}
-
 // Sellers asked for: searched once per item (one request).
 watch(
   () => [props.sellers, props.name, props.league, props.item, props.options?.saleType] as const,
@@ -125,7 +101,6 @@ watch(
     offers.value = null;
     total.value = 0;
     error.value = "";
-    travelled.value = {};
     if (sellers) loadSellers();
     layout();
   },
@@ -182,20 +157,6 @@ watch([one, stack, sparkline], layout);
             <td class="stock" :title="t('In stock')">×{{ o.stock.toLocaleString() }}</td>
             <td class="age">{{ age(o.indexed) }}</td>
             <td class="seller" :title="o.seller">{{ o.seller }}</td>
-            <td class="go">
-              <span v-if="travelled[o.id]" class="travelled">{{ travelled[o.id] }}</span>
-              <button
-                v-else
-                class="hideout"
-                :class="{ off: !loggedIn || !o.hideoutToken }"
-                :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
-                @click="travel(o)"
-              >
-                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-                  <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                </svg>
-              </button>
-            </td>
           </tr>
         </table>
       </template>
@@ -236,8 +197,4 @@ h2 { margin: 0; color: #e8e2d0; font-size: 1.1em; }
 .prices .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }
 .prices .stock, .prices .age { color: #8a8170; white-space: nowrap; }
 .prices .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
-.prices .go { width: 2rem; text-align: right; white-space: nowrap; }
-.prices .go button { background: #1e1a15; color: #e8c477; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; padding: 0.1rem 0.3rem; line-height: 1; }
-.prices .go .hideout.off { opacity: 0.45; }
-.prices .travelled { color: #2fd6a6; font-size: 0.85em; }
 </style>

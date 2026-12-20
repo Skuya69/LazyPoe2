@@ -467,7 +467,7 @@ pub struct Settings {
     pub alt_shortcuts: Shortcuts,
     pub overlay: OverlaySettings,
     pub hot_corner: HotCorner,
-    /// Interface language: "auto" (Windows language), "en" or "fr".
+    /// Interface language: "en" (the default), "fr" or "auto" (Windows language).
     pub language: String,
     /// Experimental: chance of each possible mod, from poe2db's weights. On by default.
     pub show_chances: bool,
@@ -537,7 +537,7 @@ impl Default for Settings {
             alt_shortcuts: Shortcuts::none(),
             overlay: OverlaySettings::default(),
             hot_corner: HotCorner::default(),
-            language: "auto".into(),
+            language: "en".into(),
             show_chances: true,
             screen_read: true,
             screen_read_follow: true,

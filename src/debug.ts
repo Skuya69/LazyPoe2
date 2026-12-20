@@ -41,3 +41,6 @@ export const setRecording = (recording: boolean) =>
   invoke<DebugStatus>("debug_record", { recording }).then((s) => Object.assign(debugState, s));
 export const debugReport = () => invoke<string>("debug_report");
 export const openDebugReport = () => invoke("open_debug_report");
+
+/** A line in the app's log file. */
+export const logMessage = (message: string) => invoke("log_message", { message }).catch(() => {});

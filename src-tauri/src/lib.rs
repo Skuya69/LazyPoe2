@@ -14,7 +14,6 @@ mod prices;
 mod settings;
 mod supporter;
 mod trade;
-mod trade_session;
 mod tray;
 mod win;
 
@@ -257,8 +256,6 @@ pub fn run() {
                 })
                 .build(),
         )
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .on_window_event(tray::on_window_event)
         .manage(overlay::OverlayState::default())
@@ -279,10 +276,6 @@ pub fn run() {
             trade::trade_search,
             trade::trade_exchange,
             trade::trade_fetch,
-            trade::trade_travel,
-            trade_session::trade_login_status,
-            trade_session::trade_login_set,
-            trade_session::trade_login_clear,
             prices::price_leagues,
             prices::price_overview,
             tray::open_options,

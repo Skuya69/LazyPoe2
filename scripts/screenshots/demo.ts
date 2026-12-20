@@ -125,7 +125,9 @@ mockIPC(
         return settings;
       case "save_settings":
         // Kept, so the next read sees it (as the app does).
-        return Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
+        Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
+        emit("settings-changed", settings);
+        return settings;
       case "price_leagues":
         return [
           { name: "Conquerors of Wraeclast", displayName: "Conquerors of Wraeclast", hardcore: false, indexed: true },
@@ -149,8 +151,6 @@ mockIPC(
             { id: "regal", primaryValue: 0.0021 }, { id: "alch", primaryValue: 0.0018 },
           ],
         };
-      case "trade_login_status":
-        return params.get("login") === "1";
       case "trade_exchange":
         return {
           total: 562,

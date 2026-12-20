@@ -70,7 +70,6 @@ const FR: Record<string, string> = {
   "Hover a waystone or a tablet and press {key}: it opens on its map check.": "Survolez une pierre de passage ou une tablette et appuyez sur {key} : elle s'ouvre sur sa vérif. de carte.",
   "Click a modifier to mark it ⛔ brick (your build can't run it), ⚠ dangerous or ★ wanted: the banner then tells you at a glance if the map is safe.": "Cliquez sur un modificateur pour le marquer ⛔ bloquant (votre build ne peut pas le faire), ⚠ dangereux ou ★ voulu : le bandeau dit alors d'un coup d'œil si la carte est sûre.",
   "Options → Build profiles: one profile per character, each with its own map marks and tier rules.": "Options → Profils de build : un profil par personnage, chacun avec ses marques de cartes et ses règles de tiers.",
-  "Options → Backup: export your settings, or only your profiles to share them with a friend. Your trade login is left out unless you choose otherwise.": "Options → Sauvegarde : exportez vos réglages, ou seulement vos profils pour les partager avec un ami. Votre connexion au site de trade est retirée, sauf si vous choisissez le contraire.",
   "Runeshape tome: open it and press {key}: each reward's price shows beside its line, until the tome closes.": "Runeshape tome : ouvrez-le et appuyez sur {key} : le prix de chaque récompense s'affiche à côté de sa ligne, jusqu'à la fermeture du tome.",
   "Well of Souls: check your item first ({mod}), then press {key} on the options offered: each one's tier shows.": "Well of Souls : vérifiez d'abord votre objet ({mod}), puis appuyez sur {key} sur les options proposées : le tier de chacune s'affiche.",
   "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.": "Elle lit l'écran avec l'OCR de Windows, seulement quand vous appuyez sur la touche : une ligne peut parfois être ratée ou mal lue.",
@@ -372,7 +371,6 @@ const FR: Record<string, string> = {
   " · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs":
     " · gratuit et open source (GPL-3.0) · ne lit que le presse-papiers, Client.txt et des API publiques",
   "Checking…": "Vérification…",
-  "Check for updates": "Rechercher des mises à jour",
   "Check once a day": "Vérifier une fois par jour",
   "Install {version} and restart": "Installer {version} et redémarrer",
   "GitHub page": "Page GitHub",
@@ -411,8 +409,6 @@ const FR: Record<string, string> = {
     "Ce code ne correspond pas à ce nom ou cet e-mail. Vérifiez les deux, tels qu'écrits dans l'e-mail reçu.",
   "Version {version} is available.": "La version {version} est disponible.",
   "LazyPoe2 is up to date.": "LazyPoe2 est à jour.",
-  "Couldn't check for updates.": "Impossible de rechercher les mises à jour.",
-  "The update failed. Download it from the GitHub page instead.": "La mise à jour a échoué. Téléchargez-la depuis la page GitHub.",
 
   // ---- Item view
   "Base: {base} · ": "Base : {base} · ",
@@ -484,23 +480,15 @@ const FR: Record<string, string> = {
   Pin: "Épingler",
   "Unpin (other windows can cover it again)": "Désépingler (les autres fenêtres peuvent de nouveau la recouvrir)",
   "Pin: keep this window above the game": "Épingler : garder cette fenêtre au-dessus du jeu",
-  "To travel to hideouts from here, add your pathofexile.com login in Options → Price check.":
-    "Pour aller aux repaires d'ici, ajoutez votre connexion pathofexile.com dans Options → Prix.",
-  "Travel to the seller's hideout: needs your pathofexile.com login (Options → Price check)":
-    "Aller au repaire du vendeur : nécessite votre connexion pathofexile.com (Options → Prix)",
   "Open pathofexile.com": "Ouvrir pathofexile.com",
   Main: "Principal",
   None: "Aucun",
   Alternate: "Alternatif",
   "Click to cancel": "Cliquez pour annuler",
   "Click, then press the new key or mouse button": "Cliquez, puis appuyez sur la nouvelle touche ou le bouton de souris",
-  "Travelling…": "Voyage…",
-  "Travel to the seller's hideout (with your trade-site login)": "Aller au repaire du vendeur (avec votre connexion au site d'échange)",
   "Your account": "Votre compte",
   "Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.":
     "Votre nom de compte Path of Exile, avec son # et ses 4 chiffres : pathofexile.com l'affiche en haut à gauche une fois connecté (« Logged in as Nom#1234 »). Utilisé seulement sur ce PC, pour exclure vos propres objets en vente des prix : il n'est envoyé nulle part et personne ne le voit.",
-  "Travel to hideout from the overlay": "Aller au repaire depuis l'overlay",
-  "This uses your login to the Path of Exile website (POESESSID).": "Ceci utilise votre connexion au site de Path of Exile (POESESSID).",
   "Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; LazyPoe2 can't be held responsible.":
     "Quiconque l'a est connecté à votre place : ne le partagez jamais, ne le publiez jamais. GGG n'autorise pas officiellement les outils à l'utiliser : à vos risques ; LazyPoe2 ne peut pas en être tenu responsable.",
   "LazyPoe2 keeps it encrypted on this PC (only your Windows account can read it), sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.":
@@ -510,12 +498,6 @@ const FR: Record<string, string> = {
   "Where do I find it?": "Où le trouver ?",
   "Saved. Your account was found.": "Enregistré. Votre compte a été trouvé.",
   "Saved. Type your account name below to hide your own items.": "Enregistré. Saisissez votre nom de compte ci-dessus pour cacher vos propres objets.",
-  "Login removed from this PC.": "Connexion retirée de ce PC.",
-  "In your browser, open pathofexile.com and log in.": "Dans votre navigateur, ouvrez pathofexile.com et connectez-vous.",
-  "Press F12 to open the developer tools.": "Appuyez sur F12 pour ouvrir les outils de développement.",
-  "Chrome, Edge, Opera, Brave: tab Application → Cookies → https://www.pathofexile.com. Firefox: tab Storage → Cookies → https://www.pathofexile.com.":
-    "Chrome, Edge, Opera, Brave : onglet Application → Cookies → https://www.pathofexile.com. Firefox : onglet Stockage → Cookies → https://www.pathofexile.com.",
-  "Find the line named POESESSID and copy its value (32 letters and digits).": "Trouvez la ligne nommée POESESSID et copiez sa valeur (32 lettres et chiffres).",
   "Paste it here and click Save. Then a house button shows next to the Instant Buyout prices.":
     "Collez-la ici et cliquez sur Enregistrer. Un bouton maison apparaît alors à côté des prix en achat immédiat.",
   "Totals, defences and DPS are searched": "Totaux, défenses et DPS sont cherchés",
@@ -544,8 +526,6 @@ const FR: Record<string, string> = {
   "Only the build profiles": "Seulement les profils de build",
   "Map marks and item rules, nothing else: imported, they are added next to the profiles already there.": "Marques de cartes et règles d'objets, rien d'autre : à l'import, ils s'ajoutent à côté des profils déjà présents.",
   "Leave out personal data": "Retirer les données personnelles",
-  "Your trade-site login (POESESSID), account name and supporter code stay out of the file.": "Votre connexion au site d'échange (POESESSID), votre nom de compte et votre code de soutien restent hors du fichier.",
-  "⚠ The file will hold your POESESSID in plain text: anyone who has it can use your trade-site session. Don't share it, and keep it safe.": "⚠ Le fichier contiendra votre POESESSID en clair : quiconque l'a peut utiliser votre session du site d'échange. Ne le partagez pas et gardez-le en lieu sûr.",
   "Export…": "Exporter…",
   "Import…": "Importer…",
   "Build profiles exported.": "Profils de build exportés.",
@@ -555,9 +535,7 @@ const FR: Record<string, string> = {
   "Build profiles from LazyPoe2 {version}: {names}. They will be added next to yours.": "Profils de build de LazyPoe2 {version} : {names}. Ils seront ajoutés à côté des vôtres.",
   "Settings from LazyPoe2 {version}, with the profiles {names}.": "Réglages de LazyPoe2 {version}, avec les profils {names}.",
   "They replace all your current settings (shortcuts, overlay, profiles…).": "Ils remplacent tous vos réglages actuels (raccourcis, overlay, profils…).",
-  "The file also holds a trade-site login: it will replace yours.": "Le fichier contient aussi une connexion au site d'échange : elle remplacera la vôtre.",
   "The file also holds an account name.": "Le fichier contient aussi un nom de compte.",
-  "Your trade-site login, account name and supporter code stay as they are.": "Votre connexion au site d'échange, votre nom de compte et votre code de soutien restent inchangés.",
   "Add them": "Les ajouter",
   "Replace my settings": "Remplacer mes réglages",
   "This isn't a LazyPoe2 settings file.": "Ce n'est pas un fichier de réglages LazyPoe2.",
@@ -678,7 +656,6 @@ const FR: Record<string, string> = {
   "Trade site": "Site d'échange",
   "{n} results": "{n} résultats",
   "ticks changed: search again": "coches modifiées : relancez la recherche",
-  "Open on the trade site, to see the item or travel to the seller's hideout": "Ouvrir sur le site d'échange, pour voir l'objet ou aller au repaire du vendeur",
   "Open on the trade site, to see the item and whisper the seller": "Ouvrir sur le site d'échange, pour voir l'objet et contacter le vendeur",
   More: "Plus",
   max: "max",

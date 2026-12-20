@@ -7,6 +7,7 @@ mod hotkeys;
 mod item_copy;
 mod labels;
 mod log;
+mod mcp;
 mod ocr;
 mod overlay;
 mod prices;
@@ -134,6 +135,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
         let event = match copied {
             Ok(text) => {
                 debug::line(format!("[copy] item text received:\n{text}"));
+                mcp::remember_item(&app, &text);
                 let trade = match trade {
                     Trade::No => None,
                     Trade::Panel => Some("panel"),
@@ -241,6 +243,11 @@ fn screen_read(app: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Started by the Claude app: answers it, without any window, and stops with it.
+    if mcp::requested() {
+        mcp::serve();
+        return;
+    }
     tauri::Builder::default()
         // Must be the first plugin: a second launch just shows the running copy's window.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main_window(app)))
@@ -300,6 +307,7 @@ pub fn run() {
             debug::open_debug_report,
             supporter::supporter_status,
             supporter::unlock_supporter,
+            mcp::claude_program,
         ])
         .setup(|app| {
             let handle = app.handle().clone();

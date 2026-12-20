@@ -486,6 +486,8 @@ pub struct Settings {
     pub my_gear: std::collections::HashMap<String, String>,
     /// Searches kept under a name, to open them again on the trade site (newest first).
     pub saved_searches: Vec<SavedSearch>,
+    /// What the Claude app may read (Options → Claude and my build).
+    pub claude: ClaudeSettings,
     /// Order of the option sections (ids), as the user arranged them; missing ones go last.
     pub options_order: Vec<String>,
     /// Option sections the user collapsed.
@@ -501,6 +503,29 @@ pub struct Settings {
     /// The version whose "What's new" the user has seen. Empty in settings from before it existed
     /// (so an update shows it); a new install starts at its own version (nothing to show).
     pub last_seen_version: String,
+}
+
+/// "Claude and my build": read by the Claude app through mcp.rs, only while `enabled`.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ClaudeSettings {
+    pub enabled: bool,
+    /// What the user wants from their build, in their words.
+    pub goal: String,
+    pub build: Option<ImportedBuild>,
+    /// The build they aim for, if they have one.
+    pub target: Option<ImportedBuild>,
+}
+
+/// A Path of Building build, already turned into text (src/item/pob.ts).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ImportedBuild {
+    /// "Lich, level 73".
+    pub title: String,
+    /// Seconds since 1970.
+    pub imported_at: u64,
+    pub text: String,
 }
 
 /// A saved search: only ever opened in the browser, on the official trade site.
@@ -541,6 +566,7 @@ impl Default for Settings {
             item_check: ItemCheck::default(),
             my_gear: Default::default(),
             saved_searches: Vec::new(),
+            claude: ClaudeSettings::default(),
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
             options_hidden: Vec::new(),
@@ -663,7 +689,7 @@ fn migrate_gear(gear: &mut std::collections::HashMap<String, String>) {
     }
 }
 
-fn read_settings(path: &Path) -> Result<Settings, String> {
+pub fn read_settings(path: &Path) -> Result<Settings, String> {
     let mut last = String::new();
     for attempt in 0..5 {
         if attempt > 0 {

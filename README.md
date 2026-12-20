@@ -31,6 +31,7 @@
 > - **More filters** in the price check, as on the official trade site: open prefixes and suffixes, item level, quality, rune sockets, corrupted, mirrored, sanctified, fractured, desecrated, listing type and age, buyout price, one listing per account. Based on FXKrueger's work in [PR 14](https://github.com/andyanthoine/LazyPoe2/pull/14) of the original.
 > - **Other modifiers**, found while typing ("all spell", arrows, Enter), in **And / Not / Count** groups; and "at least N of the ticked modifiers".
 > - **Saved searches**: one click opens them on the trade site with every filter filled in, ready for its own Live Search.
+> - **Claude and my build**: paste a Path of Building code and your goal, and the Claude app can read them, with the last item you checked. It connects on your computer (MCP), with your own Claude account; nothing is shared until you turn it on.
 > - **No trade-site login and no travel to hideout**: the fork never asks for a POESESSID and only reads prices.
 > - **No chat commands**: the original's optional F5 = `/hideout` is removed.
 > - **One screen read per key press**: price labels go away after 20 seconds, or when the game loses the focus.

@@ -176,6 +176,15 @@ export interface Settings {
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
   /** Saved searches, newest first. */
   savedSearches?: SavedSearch[];
+  /** What the Claude app may read (Options → Claude and my build), only while `enabled`. */
+  claude?: {
+    enabled: boolean;
+    /** What the user wants from their build, in their words. */
+    goal: string;
+    build?: ImportedBuild | null;
+    /** The build they aim for. */
+    target?: ImportedBuild | null;
+  };
   /** Order of the option sections (ids); missing ones go last. */
   optionsOrder: string[];
   /** Option sections the user collapsed. */
@@ -189,6 +198,15 @@ export interface Settings {
   supporter: { name: string; code: string } | null;
   /** The version whose "What's new" was seen ("" in settings from before it existed). */
   lastSeenVersion: string;
+}
+
+/** A Path of Building build, already turned into text. */
+export interface ImportedBuild {
+  /** "Lich, level 73". */
+  title: string;
+  /** Seconds since 1970. */
+  importedAt: number;
+  text: string;
 }
 
 /** A search kept under a name, to open it again on the trade site. */

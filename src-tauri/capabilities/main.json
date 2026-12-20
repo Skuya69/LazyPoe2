@@ -66,6 +66,7 @@
     "allow-open-log",
     "allow-take-pending-crash",
     "allow-unlock-supporter",
+    "allow-claude-program",
     "allow-export-settings",
     "allow-import-pick",
     "allow-import-apply",

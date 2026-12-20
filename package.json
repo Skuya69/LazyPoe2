@@ -10,7 +10,8 @@
     "tauri": "tauri",
     "test": "vitest run",
     "data": "node scripts/build-mod-data.mjs",
-    "data:stats": "node scripts/build-trade-stats.mjs"
+    "data:stats": "node scripts/build-trade-stats.mjs",
+    "data:passives": "node scripts/build-passives.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

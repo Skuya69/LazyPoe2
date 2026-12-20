@@ -18,6 +18,7 @@ import ExperimentalSettings from "./ExperimentalSettings.vue";
 import AboutSettings from "./AboutSettings.vue";
 import BackupSettings from "./BackupSettings.vue";
 import SavedSearches from "./SavedSearches.vue";
+import ClaudeSettings from "./ClaudeSettings.vue";
 import LeagueSetting from "./LeagueSetting.vue";
 
 const props = defineProps<{ startUnlock?: boolean; startSearch?: { text: string } | null }>();
@@ -36,6 +37,7 @@ const SECTIONS: Section[] = [
   { id: "prices", title: "Prices", component: PriceSettings },
   { id: "trade", title: "Price check", component: TradeSettings },
   { id: "searches", title: "Saved searches", component: SavedSearches },
+  { id: "claude", title: "Claude and my build", component: ClaudeSettings },
   { id: "profiles", title: "Build profiles", component: ProfileSettings },
   { id: "items", title: "Item check", component: ItemCheckSettings },
   { id: "maps", title: "Map check", component: MapCheckSettings },

@@ -3,6 +3,7 @@
 ## Fork, based on 0.3.28
 
 - Price check: "More filters", modifier groups (And / Not / Count) with a search while typing, "at least N of the ticked modifiers", saved searches. Thank you to FXKrueger for the filters of PR 14.
+- Claude and my build: imports a Path of Building code and lets the Claude app read it, with your goal and the last item you checked (off by default).
 - The trade site's limits: every policy is read, and the longest wait is kept.
 - Removed: chat commands (F5 = /hideout), the trade-site login, travel to hideout, automatic updates, and the screen captures repeated while price labels are shown.
 - English by default.

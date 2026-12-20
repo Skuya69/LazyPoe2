@@ -75,6 +75,14 @@ const sections = computed<Section[]>(() => {
         "Options → Backup: export your settings, or only your profiles to share them with a friend. Your account name is left out unless you choose otherwise.",
       ].map((step) => t(step)),
     },
+    {
+      icon: "💬",
+      title: "Claude and my build",
+      steps: [
+        "Options → Claude and my build: paste a Path of Building code, write your goal, and tick “Let Claude read my build”.",
+        "Connect the Claude app once, as explained there. Then ask it about your build, or about the item you just checked.",
+      ].map((step) => t(step)),
+    },
     !!s?.screenRead && {
       icon: "👁",
       title: "Screen read (experimental)",

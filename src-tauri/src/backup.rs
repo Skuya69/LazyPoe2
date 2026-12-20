@@ -1,6 +1,6 @@
 //! Settings export and import (Options → Backup): every setting, or only the build profiles (to
-//! share map marks and item rules). Personal data — the account name and the supporter
-//! code — is left out unless the user asks for it. Nothing of the file's
+//! share map marks and item rules). Personal data — the account name, the supporter
+//! code, the imported builds and the goal — is left out unless the user asks for it. Nothing of the file's
 //! content is logged.
 
 use std::sync::Mutex;
@@ -58,6 +58,7 @@ pub fn build(app: &AppHandle, current: &Settings, profiles_only: bool, personal:
     if !personal {
         copy.trade.account = String::new();
         copy.supporter = None;
+        copy.claude = Default::default();
     }
     backup.settings = Some(serde_json::to_value(&copy).map_err(|e| e.to_string())?);
     Ok(backup)
@@ -90,6 +91,11 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     if next.supporter.is_none() {
         next.supporter = current.supporter.clone();
     }
+    if next.claude.build.is_none() && next.claude.target.is_none() && next.claude.goal.is_empty() {
+        next.claude = current.claude.clone();
+    }
+    // Letting Claude read is this computer's choice, never a file's.
+    next.claude.enabled = current.claude.enabled;
     Ok(next)
 }
 
@@ -203,6 +209,25 @@ mod tests {
         assert_eq!(next.language, "fr");
         assert_eq!(next.trade.account, "Me#1234");
         assert_eq!(next.last_seen_version, "0.3.12");
+    }
+
+    #[test]
+    fn a_file_never_turns_claude_on_nor_empties_the_build() {
+        let file = |claude: serde_json::Value| Backup {
+            app: "LazyPoe2".into(),
+            kind: "all".into(),
+            settings: Some(serde_json::json!({ "claude": claude })),
+            ..Default::default()
+        };
+        let mut current = Settings::default();
+        current.claude.goal = "Mine".into();
+        let next = merged(&current, &file(serde_json::json!({ "enabled": true }))).unwrap();
+        assert!(!next.claude.enabled);
+        assert_eq!(next.claude.goal, "Mine");
+        current.claude.enabled = true;
+        let next = merged(&current, &file(serde_json::json!({ "goal": "Restored" }))).unwrap();
+        assert!(next.claude.enabled);
+        assert_eq!(next.claude.goal, "Restored");
     }
 
     #[test]

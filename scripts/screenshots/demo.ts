@@ -126,6 +126,8 @@ mockIPC(
         Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
         emit("settings-changed", settings);
         return settings;
+      case "claude_program":
+        return "C:\\Users\\you\\AppData\\Local\\LazyPoe2\\lazy-poe2.exe";
       case "price_leagues":
         return [
           { name: "Conquerors of Wraeclast", displayName: "Conquerors of Wraeclast", hardcore: false, indexed: true },

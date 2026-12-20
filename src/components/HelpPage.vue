@@ -85,12 +85,6 @@ const sections = computed<Section[]>(() => {
         "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.",
       ].map((step) => t(step, { key: keyLabel(k?.screenRead), mod })),
     },
-    !!s?.chatCommands && {
-      icon: "🏠",
-      title: "Go to hideout",
-      key: k?.hideout,
-      steps: [t("Press {key}: /hideout is typed in the game chat.", { key: keyLabel(k?.hideout) })],
-    },
     {
       icon: "🪟",
       title: "The overlay",

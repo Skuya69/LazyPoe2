@@ -4,7 +4,7 @@
 
 - Price check: "More filters", modifier groups (And / Not / Count) with a search while typing, "at least N of the ticked modifiers", saved searches. Thank you to FXKrueger for the filters of PR 14.
 - The trade site's limits: every policy is read, and the longest wait is kept.
-- Removed: the trade-site login, travel to hideout, automatic updates, and the screen captures repeated while price labels are shown.
+- Removed: chat commands (F5 = /hideout), the trade-site login, travel to hideout, automatic updates, and the screen captures repeated while price labels are shown.
 - English by default.
 
 ## 0.3.28

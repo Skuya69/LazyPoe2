@@ -19,7 +19,6 @@ import AboutSettings from "./AboutSettings.vue";
 import BackupSettings from "./BackupSettings.vue";
 import SavedSearches from "./SavedSearches.vue";
 import LeagueSetting from "./LeagueSetting.vue";
-import ChatCommandSettings from "./ChatCommandSettings.vue";
 
 const props = defineProps<{ startUnlock?: boolean; startSearch?: { text: string } | null }>();
 
@@ -31,7 +30,6 @@ interface Section {
 
 const SECTIONS: Section[] = [
   { id: "shortcuts", title: "Shortcuts", component: ShortcutSettings },
-  { id: "chat", title: "Chat commands", component: ChatCommandSettings },
   { id: "window", title: "Language and window", component: WindowSettings },
   { id: "overlay", title: "Overlay", component: OverlaySettings },
   { id: "currencies", title: "Currency bar", component: CurrencySettings },

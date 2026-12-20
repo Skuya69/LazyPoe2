@@ -84,8 +84,6 @@ export interface Settings {
     tradeSearch: Binding;
     /** Copies the hovered item and opens its search straight on the trade site. */
     tradeSite: Binding;
-    /** Chat command /hideout (only while chatCommands is on). */
-    hideout: Binding;
     /** Reads the modifiers on screen (OCR): the Well of Souls' options… */
     screenRead: Binding;
     /** Copies the hovered item and compares it with the saved gear; code "" = not set. */
@@ -178,8 +176,6 @@ export interface Settings {
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
   /** Saved searches, newest first. */
   savedSearches?: SavedSearch[];
-  /** Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, off until the user turns them on. */
-  chatCommands: boolean;
   /** Order of the option sections (ids); missing ones go last. */
   optionsOrder: string[];
   /** Option sections the user collapsed. */

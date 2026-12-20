@@ -34,8 +34,6 @@ pub enum Action {
     TradeSearch,
     /// Mod check that opens the item's search on the trade site, in the browser.
     TradeSite,
-    /// Chat command /hideout (opt-in, against GGG's one-action rule: see chat_command.rs).
-    Hideout,
     /// Reads the modifiers on screen (OCR); sends nothing to the game.
     ScreenRead,
     /// Mod check that opens the comparison with the user's saved gear.
@@ -78,10 +76,6 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
                 active.push((shortcuts.screen_read, Action::ScreenRead));
             }
         }
-        // Chat commands: only when turned on, and only to the game itself (the chat is there).
-        if current.chat_commands && is_game_focused() {
-            active.push((shortcuts.hideout, Action::Hideout));
-        }
         if in_game && overlay::is_visible(app) {
             active.push((shortcuts.close_overlay, Action::CloseOverlay));
         }
@@ -103,14 +97,6 @@ pub fn run_action(app: &AppHandle, action: Action) {
         Action::TradeSite => crate::on_mod_check(app, false, crate::Trade::Site),
         Action::Compare => crate::on_mod_check(app, true, crate::Trade::Compare),
         Action::ScreenRead => crate::on_screen_read(app),
-        Action::Hideout => {
-            debug::line("[chat] /hideout pressed");
-            std::thread::spawn(|| {
-                if let Err(e) = crate::chat_command::send("/hideout") {
-                    debug::line(format!("[chat] /hideout failed: {e}"));
-                }
-            });
-        }
         Action::CloseOverlay => overlay::hide(app),
         Action::ShowWindow => crate::tray::show_main_window(app),
     }
@@ -288,7 +274,6 @@ fn reserve_reason(app: &AppHandle, action: Action) -> &'static str {
     match action {
         Action::ShowWindow => "a mouse button, always",
         Action::CloseOverlay => "the overlay is shown and the game is in front",
-        Action::Hideout => "chat commands are turned on and the game is in front",
         _ if overlay::is_focused(app) => "the overlay is in front",
         _ => "the game is in front",
     }

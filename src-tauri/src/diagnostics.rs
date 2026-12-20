@@ -96,7 +96,6 @@ pub fn summary(app: &AppHandle) -> String {
                 ("keep open", &alt.keep_open),
                 ("close", &alt.close_overlay),
                 ("show window", &alt.show_window),
-                ("hideout", &alt.hideout),
             ]
             .iter()
             .filter(|(_, b)| b.is_set())
@@ -104,11 +103,6 @@ pub fn summary(app: &AppHandle) -> String {
             .collect();
             format!("Alternate shortcuts: {}", if set.is_empty() { "none".into() } else { set.join(", ") })
         },
-        format!(
-            "Chat commands (against GGG's rules, opt-in): {}{}",
-            if s.chat_commands { "ON" } else { "off" },
-            if s.chat_commands { format!(", /hideout = {}", shortcut_code(&shortcuts.hideout)) } else { String::new() }
-        ),
         format!("Language: {}", s.language),
     ]
     .join("\n")

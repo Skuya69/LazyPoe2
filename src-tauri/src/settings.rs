@@ -73,9 +73,6 @@ pub struct Shortcuts {
     /// Copies the hovered item and opens its search on the trade site, in the browser.
     #[serde(default = "default_trade_site")]
     pub trade_site: Binding,
-    /// Chat command: types /hideout in the game (only while chat commands are turned on).
-    #[serde(default = "default_hideout")]
-    pub hideout: Binding,
     /// Reads the modifiers on screen (OCR), for what can't be copied (the Well of Souls…).
     #[serde(default = "default_screen_read")]
     pub screen_read: Binding,
@@ -93,7 +90,6 @@ impl Default for Shortcuts {
             show_window: Binding::none(),
             trade_search: default_trade_search(),
             trade_site: default_trade_site(),
-            hideout: default_hideout(),
             screen_read: default_screen_read(),
             compare: Binding::none(),
         }
@@ -111,15 +107,10 @@ impl Shortcuts {
             show_window: Binding::none(),
             trade_search: Binding::none(),
             trade_site: Binding::none(),
-            hideout: Binding::none(),
             screen_read: Binding::none(),
             compare: Binding::none(),
         }
     }
-}
-
-fn default_hideout() -> Binding {
-    Binding::key("F5", 0x74, &[], "F5")
 }
 
 fn default_trade_site() -> Binding {
@@ -495,9 +486,6 @@ pub struct Settings {
     pub my_gear: std::collections::HashMap<String, String>,
     /// Searches kept under a name, to open them again on the trade site (newest first).
     pub saved_searches: Vec<SavedSearch>,
-    /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
-    /// the user turns them on, at their own risk.
-    pub chat_commands: bool,
     /// Order of the option sections (ids), as the user arranged them; missing ones go last.
     pub options_order: Vec<String>,
     /// Option sections the user collapsed.
@@ -553,7 +541,6 @@ impl Default for Settings {
             item_check: ItemCheck::default(),
             my_gear: Default::default(),
             saved_searches: Vec::new(),
-            chat_commands: false,
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
             options_hidden: Vec::new(),
@@ -967,7 +954,7 @@ mod update_tests {
     fn null_removes_and_lists_are_replaced() {
         let mut s = Settings { last_seen_version: "0.3.26".into(), ..Default::default() };
         apply_changes(&mut s, json!({
-            "myGear": {"Gloves": "a", "Ring 1": "b"}, "overlay": {"position": {"x": 1, "y": 2}}, "optionsHidden": ["maps", "chat"],
+            "myGear": {"Gloves": "a", "Ring 1": "b"}, "overlay": {"position": {"x": 1, "y": 2}}, "optionsHidden": ["maps", "window"],
             "itemCheck": {"levels": [{"min": null, "max": 10, "label": "Low", "color": "", "listing": ""}]},
         })).unwrap();
         assert!(s.overlay.position.is_some());
@@ -1020,12 +1007,23 @@ mod update_tests {
 mod options_visibility_tests {
     use super::Settings;
 
+    /// Settings saved by the original app, with its chat commands turned on: read as usual, and
+    /// nothing of them is kept.
+    #[test]
+    fn the_original_apps_chat_commands_are_dropped() {
+        let old = r#"{"chatCommands": true, "shortcuts": {"hideout": {"code": "F5", "vk": 116, "modifiers": [], "label": "F5"}}, "language": "fr"}"#;
+        let settings: Settings = serde_json::from_str(old).unwrap();
+        assert_eq!(settings.language, "fr");
+        let saved = serde_json::to_string(&settings).unwrap();
+        assert!(!saved.contains("chatCommands") && !saved.contains("hideout"));
+    }
+
     #[test]
     fn visibility_defaults_and_round_trip_preserve_features() {
         let mut settings: Settings = serde_json::from_str("{}").unwrap();
         assert!(settings.options_hidden.is_empty());
         let shortcuts = serde_json::to_value(&settings.shortcuts).unwrap();
-        settings.options_hidden = ["shortcuts", "chat", "window", "overlay", "currencies", "prices", "trade", "profiles", "items", "maps", "experimental", "backup", "about"].iter().map(|id| (*id).into()).collect();
+        settings.options_hidden = ["shortcuts", "window", "overlay", "currencies", "prices", "trade", "profiles", "items", "maps", "experimental", "backup", "about"].iter().map(|id| (*id).into()).collect();
         let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
         assert_eq!(restored.options_hidden, settings.options_hidden);
         assert_eq!(serde_json::to_value(&restored.shortcuts).unwrap(), shortcuts);

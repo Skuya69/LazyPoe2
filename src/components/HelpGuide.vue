@@ -50,12 +50,6 @@ const features = computed<Feature[]>(() => {
       key: keys?.screenRead,
       text: "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.",
     },
-    !!s?.chatCommands && {
-      icon: "🏠",
-      name: "Go to hideout",
-      key: keys?.hideout,
-      text: "Types /hideout in the game chat.",
-    },
   ];
   return list.filter((f): f is Feature => !!f);
 });

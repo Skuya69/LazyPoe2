@@ -41,13 +41,11 @@ const FR: Record<string, string> = {
   "Install and restart": "Installer et redémarrer",
   "Downloading… {percent}%": "Téléchargement… {percent} %",
   "Screen read": "Lecture d'écran",
-  "Go to hideout": "Aller au hideout",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.": "Survolez un objet en jeu et appuyez : tiers de ses modificateurs, ce que chaque monnaie peut encore ajouter (cliquez-en une dans la barre), vos règles de tiers en couleur.",
   "The item's price on the trade site, with its search editable in the overlay.": "Le prix de l'objet sur le site de trade, avec sa recherche modifiable dans l'overlay.",
   "Opens the item's search on the trade site, in your browser.": "Ouvre la recherche de l'objet sur le site de trade, dans votre navigateur.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.": "Une pierre de passage ou une tablette copiée avec la vérif. des mods : marquez ses modificateurs bloquants, dangereux ou voulus pour votre build.",
   "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.": "Sur le Runeshape tome, le prix de chaque rune. Au Well of Souls, le tier de chaque option. Expérimental : lit l'écran (OCR de Windows) et peut rater ou mal lire une ligne.",
-  "Types /hideout in the game chat.": "Tape /hideout dans le chat du jeu.",
   "Set a key in the Options": "Choisissez une touche dans les Options",
   "Experimental OCR: a line may be missed or misread": "OCR expérimental : une ligne peut être ratée ou mal lue",
   "Development build: set it in the installed LazyPoe2, or this build would start with Windows.": "Version de développement : réglez-le dans LazyPoe2 installé, sinon c'est cette version qui démarrerait avec Windows.",
@@ -73,7 +71,6 @@ const FR: Record<string, string> = {
   "Runeshape tome: open it and press {key}: each reward's price shows beside its line, until the tome closes.": "Runeshape tome : ouvrez-le et appuyez sur {key} : le prix de chaque récompense s'affiche à côté de sa ligne, jusqu'à la fermeture du tome.",
   "Well of Souls: check your item first ({mod}), then press {key} on the options offered: each one's tier shows.": "Well of Souls : vérifiez d'abord votre objet ({mod}), puis appuyez sur {key} sur les options proposées : le tier de chacune s'affiche.",
   "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.": "Elle lit l'écran avec l'OCR de Windows, seulement quand vous appuyez sur la touche : une ligne peut parfois être ratée ou mal lue.",
-  "Press {key}: /hideout is typed in the game chat.": "Appuyez sur {key} : /hideout est tapé dans le chat du jeu.",
   "It closes when you click next to it, move the mouse away (hold {keep} to keep it), press {close} or leave the game.": "Il se ferme quand vous cliquez à côté, éloignez la souris (maintenez {keep} pour le garder), appuyez sur {close} ou quittez le jeu.",
   "The pin keeps it open: then move it and resize it from its edges.": "L'épingle le garde ouvert : déplacez-le et redimensionnez-le alors par ses bords.",
   "Every shortcut can be changed in Options → Shortcuts, with a key or a mouse button.": "Chaque raccourci se change dans Options → Raccourcis, avec une touche ou un bouton de souris.",
@@ -454,7 +451,6 @@ const FR: Record<string, string> = {
   "Search on the trade site (opens your browser)": "Chercher sur le site d'échange (ouvre votre navigateur)",
   "Search on the trade site": "Chercher sur le site d'échange",
   "Price check": "Prix (site d'échange)",
-  "Chat commands": "Commandes de chat",
   "Last 7 days": "7 derniers jours",
   "Volume an hour": "Volume par heure",
   "{n} sellers on the exchange": "{n} vendeurs sur l'échange",
@@ -489,8 +485,6 @@ const FR: Record<string, string> = {
   "Your account": "Votre compte",
   "Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.":
     "Votre nom de compte Path of Exile, avec son # et ses 4 chiffres : pathofexile.com l'affiche en haut à gauche une fois connecté (« Logged in as Nom#1234 »). Utilisé seulement sur ce PC, pour exclure vos propres objets en vente des prix : il n'est envoyé nulle part et personne ne le voit.",
-  "Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; LazyPoe2 can't be held responsible.":
-    "Quiconque l'a est connecté à votre place : ne le partagez jamais, ne le publiez jamais. GGG n'autorise pas officiellement les outils à l'utiliser : à vos risques ; LazyPoe2 ne peut pas en être tenu responsable.",
   "LazyPoe2 keeps it encrypted on this PC (only your Windows account can read it), sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.":
     "LazyPoe2 le garde chiffré sur ce PC (seul votre compte Windows peut le lire), ne l'envoie qu'à pathofexile.com et ne l'écrit jamais dans ses journaux ni ses infos de diagnostic. Se déconnecter du site le rend inutilisable.",
   Remove: "Retirer",
@@ -498,8 +492,6 @@ const FR: Record<string, string> = {
   "Where do I find it?": "Où le trouver ?",
   "Saved. Your account was found.": "Enregistré. Votre compte a été trouvé.",
   "Saved. Type your account name below to hide your own items.": "Enregistré. Saisissez votre nom de compte ci-dessus pour cacher vos propres objets.",
-  "Paste it here and click Save. Then a house button shows next to the Instant Buyout prices.":
-    "Collez-la ici et cliquez sur Enregistrer. Un bouton maison apparaît alors à côté des prix en achat immédiat.",
   "Totals, defences and DPS are searched": "Totaux, défenses et DPS sont cherchés",
   "Totals always ticked, whatever the tiers of their modifiers": "Totaux toujours cochés, quels que soient les tiers de leurs modificateurs",
   "The item's defences (Armour, Evasion, Energy Shield)": "Défenses de l'objet (Armure, Évasion, Bouclier d'énergie)",
@@ -715,18 +707,9 @@ const FR: Record<string, string> = {
   "total to Strength": "Force totale",
   "total to Dexterity": "Dextérité totale",
   "total to Intelligence": "Intelligence totale",
-  "Go to hideout (/hideout)": "Aller au repaire (/hideout)",
-  "Types /hideout in the game's chat and sends it. If Exiled Exchange also sends /hideout with this key, keep only one of them.":
-    "Écrit /hideout dans le chat du jeu et l'envoie. Si Exiled Exchange envoie aussi /hideout avec cette touche, n'en gardez qu'un.",
-  "GGG's rule: one key press may do only one action in the game.": "Règle de GGG : un appui de touche ne doit faire qu'une seule action dans le jeu.",
-  "A chat command does several: it opens the chat, pastes the command and sends it. That goes against GGG's rules. Use it at your own risk: your account could be sanctioned or banned, and LazyPoe2 can't be held responsible.":
-    "Une commande de chat en fait plusieurs : elle ouvre le chat, colle la commande et l'envoie. C'est contraire aux règles de GGG. Utilisez-la à vos risques : votre compte pourrait être sanctionné ou banni, et LazyPoe2 ne peut pas en être tenu responsable.",
-  "Off by default. Everything else in LazyPoe2 keeps to the rule.": "Désactivé par défaut. Tout le reste de LazyPoe2 respecte la règle.",
-  "Turn on chat commands: I understand it's against GGG's rules and at my own risk":
-    "Activer les commandes de chat : je comprends que c'est contraire aux règles de GGG et à mes risques",
   "Used by every check: the currency prices and the price check.": "Utilisée par tous les checks : le prix des currencies et le price check.",
-  '{key} is Windows\' own "{action}" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.':
-    "{key} est le raccourci « {action} » de Windows : quand le jeu est au premier plan, LazyPoe2 le prendrait au chat du jeu et aux autres outils (Exiled Exchange colle ses commandes de chat, comme /hideout, avec Ctrl + V). Choisissez une autre touche.",
+  '{key} is Windows\' own "{action}" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools. Pick another key.':
+    "{key} est le raccourci « {action} » de Windows : quand le jeu est au premier plan, LazyPoe2 le prendrait au chat du jeu et aux autres outils. Choisissez une autre touche.",
   copy: "copier",
   paste: "coller",
   cut: "couper",

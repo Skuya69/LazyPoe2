@@ -32,6 +32,7 @@
 > - **Other modifiers**, found while typing ("all spell", arrows, Enter), in **And / Not / Count** groups; and "at least N of the ticked modifiers".
 > - **Saved searches**: one click opens them on the trade site with every filter filled in, ready for its own Live Search.
 > - **No trade-site login and no travel to hideout**: the fork never asks for a POESESSID and only reads prices.
+> - **No chat commands**: the original's optional F5 = `/hideout` is removed.
 > - **One screen read per key press**: price labels go away after 20 seconds, or when the game loses the focus.
 > - **No automatic updates**, and English by default.
 
@@ -58,8 +59,6 @@ LazyPoe2 follows Grinding Gear Games' rules for third-party tools:
 - it **never reads or writes the game's memory**, injects nothing and doesn't touch network traffic;
 - **one key press = at most one action in the game** (the item copy), no macro, no automation;
 - it only uses the **clipboard** (the game's own item copy, read once per key press), the **Client.txt** log file (read only), **public APIs** (the official trade site, poe.ninja) and, only when you press **Alt + B**, a **screenshot of the game window** read by Windows' text recognition (read only, nothing sent to the game).
-
-One optional feature goes beyond these rules and is **off by default**: chat commands (F5 types `/hideout` in the chat). Turn it on only if you accept that risk.
 
 ## Features
 

@@ -2045,7 +2045,6 @@ version = "0.3.28"
 dependencies = [
  "arboard",
  "base64 0.23.1",
- "clipboard-win",
  "hmac",
  "serde",
  "serde_json",

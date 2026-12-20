@@ -21,12 +21,7 @@ interface ShortcutRow {
   hold: boolean;
   /** Can be left without a key. */
   optional?: boolean;
-  /** Shown in Options → Chat commands instead of here. */
-  chat?: boolean;
 }
-
-/** "chat": only the chat command shortcuts (their own section), without this section's title and buttons. */
-const props = defineProps<{ section?: "chat" }>();
 
 const ROWS: ShortcutRow[] = [
   { id: "modCheck", name: "Mod check", help: "Copies the hovered item and shows the overlay.", hold: false },
@@ -67,14 +62,6 @@ const ROWS: ShortcutRow[] = [
   },
   { id: "keepOpen", name: "Keep overlay open (hold)", help: "Hold it, or the mod check key, while moving the mouse away.", hold: true },
   { id: "closeOverlay", name: "Close overlay", help: "Only active while the overlay is shown.", hold: false },
-  {
-    id: "hideout",
-    name: "Go to hideout (/hideout)",
-    help: "Types /hideout in the game's chat and sends it. If Exiled Exchange also sends /hideout with this key, keep only one of them.",
-    hold: false,
-    optional: true,
-    chat: true,
-  },
   {
     id: "showWindow",
     name: "Open the LazyPoe2 window",
@@ -169,14 +156,13 @@ async function resetDefaults() {
       keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
       closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
       showWindow: NO_BINDING,
-      hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
     },
     altShortcuts: Object.fromEntries(ROWS.map((r) => [r.id, NO_BINDING])) as Settings["shortcuts"],
   });
   message.value = t("Shortcuts reset to defaults.");
 }
 
-/** Windows' own editing shortcuts: the game chat and other tools (Exiled Exchange pastes its chat commands with Ctrl + V) use them. */
+/** Windows' own editing shortcuts: the game chat and other tools use them. */
 const WINDOWS_KEYS: Record<string, string> = {
   KeyC: "copy",
   KeyV: "paste",
@@ -201,7 +187,7 @@ function slotWarning(id: ShortcutId, b: Binding): string {
   const mods = [...b.modifiers].sort().join("+");
   if (mods === "Ctrl" && WINDOWS_KEYS[b.code]) {
     return t(
-      "{key} is Windows' own \"{action}\" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.",
+      "{key} is Windows' own \"{action}\" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools. Pick another key.",
       { key: b.label, action: t(WINDOWS_KEYS[b.code]) },
     );
   }
@@ -235,8 +221,8 @@ onUnmounted(() => {
 
 <template>
   <section v-if="settings" class="shortcuts">
-    <h2 v-if="!props.section">{{ t("Shortcuts") }}</h2>
-    <p v-if="!props.section" class="tip">
+    <h2>{{ t("Shortcuts") }}</h2>
+    <p class="tip">
       {{ t("Tip: use keys that no other overlay or tool already uses (Exiled Exchange, Path of Building…). Two programs listening to the same key can get in each other's way.") }}
     </p>
     <table>
@@ -248,7 +234,7 @@ onUnmounted(() => {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in ROWS.filter((r) => !!r.chat === (props.section === 'chat'))" :key="row.id">
+        <tr v-for="row in ROWS" :key="row.id">
           <td>
             <div class="name">{{ t(row.name) }}</div>
             <div class="help">{{ t(row.help) }}</div>
@@ -279,10 +265,8 @@ onUnmounted(() => {
       </tbody>
     </table>
     <p v-if="message" class="message">{{ message }}</p>
-    <template v-if="!props.section">
-      <button class="reset" @click="resetDefaults">{{ t("Reset shortcuts") }}</button>
-      <button class="reset" @click="resetOverlayLayout">{{ t("Reset overlay size and position") }}</button>
-    </template>
+    <button class="reset" @click="resetDefaults">{{ t("Reset shortcuts") }}</button>
+    <button class="reset" @click="resetOverlayLayout">{{ t("Reset overlay size and position") }}</button>
   </section>
 </template>
 

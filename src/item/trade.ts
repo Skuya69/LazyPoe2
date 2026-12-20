@@ -42,6 +42,70 @@ export interface TradeOptions {
   startTicks: StartTicks;
   /** The user's account ("Name#1234"): their own listings are left out of the prices. */
   account: string;
+  /** Extra trade-site filters set in the price check panel (open modifiers, ilvl, misc, trade…). */
+  extra?: ExtraTradeFilters;
+}
+
+export type TriState = "any" | "true" | "false";
+export interface MinMax {
+  min?: number;
+  max?: number;
+}
+
+/** Listing age filter ("indexed" on the trade site). */
+export type IndexedTime = "" | "1hour" | "3hours" | "12hours" | "1day" | "3days" | "1week" | "2weeks" | "1month" | "2months";
+
+export const INDEXED_TIMES: { id: IndexedTime; label: string }[] = [
+  { id: "", label: "Any time" },
+  { id: "1hour", label: "Up to an hour ago" },
+  { id: "3hours", label: "Up to 3 hours ago" },
+  { id: "12hours", label: "Up to 12 hours ago" },
+  { id: "1day", label: "Up to a day ago" },
+  { id: "3days", label: "Up to 3 days ago" },
+  { id: "1week", label: "Up to a week ago" },
+  { id: "2weeks", label: "Up to 2 weeks ago" },
+  { id: "1month", label: "Up to a month ago" },
+  { id: "2months", label: "Up to 2 months ago" },
+];
+
+/** Buyout price currency options on the trade site (`trade_filters.filters.price.option`). */
+export type PriceCurrency = "" | "exalted_divine" | "exalted" | "divine" | "chaos" | "alch" | "regal" | "vaal" | "annul" | "mirror";
+
+export const PRICE_CURRENCIES: { id: PriceCurrency; label: string }[] = [
+  { id: "", label: "Exalted Equivalent" },
+  { id: "exalted_divine", label: "Exalted or Divine" },
+  { id: "exalted", label: "Exalted Orb" },
+  { id: "divine", label: "Divine Orb" },
+  { id: "chaos", label: "Chaos Orb" },
+  { id: "alch", label: "Orb of Alchemy" },
+  { id: "regal", label: "Regal Orb" },
+  { id: "vaal", label: "Vaal Orb" },
+  { id: "annul", label: "Orb of Annulment" },
+  { id: "mirror", label: "Mirror of Kalandra" },
+];
+
+/** Extra trade-site filters set in the price check panel. */
+export interface ExtraTradeFilters {
+  /** Open (empty) prefix/suffix/total modifier slots (pseudo stats on the trade site). */
+  emptyPrefixes?: MinMax;
+  emptySuffixes?: MinMax;
+  emptyModifiers?: MinMax;
+  /** Type filters: item level and quality. */
+  itemLevel?: MinMax;
+  quality?: MinMax;
+  /** Equipment filter: augmentable (rune) sockets. */
+  runeSockets?: MinMax;
+  /** Misc filters: "any" omits the filter, "true"/"false" sends { option }. */
+  corrupted?: TriState;
+  mirrored?: TriState;
+  sanctified?: TriState;
+  fractured?: TriState;
+  desecrated?: TriState;
+  /** Trade filters. */
+  indexed?: IndexedTime;
+  priceCurrency?: PriceCurrency;
+  price?: MinMax;
+  collapse?: boolean;
 }
 
 export type TotalsMode = "total" | "mods" | "both";
@@ -574,6 +638,14 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
 
 // --- Search ------------------------------------------------------------------------------------
 
+function cleanMinMax(range?: MinMax): { min?: number; max?: number } | undefined {
+  if (!range) return undefined;
+  const out: { min?: number; max?: number } = {};
+  if (range.min !== undefined && Number.isFinite(range.min)) out.min = range.min;
+  if (range.max !== undefined && Number.isFinite(range.max)) out.max = range.max;
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** The trade site search for the ticked rows. */
 export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: ParsedItem): object {
   if(item.gem)return gemQuery(item,SALE_TYPES.some(s=>s.id===options.saleType)?options.saleType:DEFAULT_TRADE_OPTIONS.saleType);
@@ -594,20 +666,59 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
       filters.push({ id, value: option === undefined ? value : { option: Number(option) }, disabled: false });
     }
   }
+
+  const extra = options.extra;
+  // Open (empty) modifier slots: pseudo stats on the official PoE2 trade site.
+  const emptyStats: [string, MinMax | undefined][] = [
+    ["pseudo.pseudo_number_of_empty_prefix_mods", extra?.emptyPrefixes],
+    ["pseudo.pseudo_number_of_empty_suffix_mods", extra?.emptySuffixes],
+    ["pseudo.pseudo_number_of_empty_affix_mods", extra?.emptyModifiers],
+  ];
+  for (const [id, range] of emptyStats) {
+    const value = cleanMinMax(range);
+    if (value) filters.push({ id, value, disabled: false });
+  }
+
+  const runeSockets = cleanMinMax(extra?.runeSockets);
+  if (runeSockets) equipment.rune_sockets = runeSockets;
+
   const byCategory = !found.unique && !options.sameBase && !!found.category;
   const rarity = found.unique ? "unique" : options.rarity && options.rarity !== "any" ? options.rarity : "nonunique";
   const typeFilters: Record<string, unknown> = { rarity: { option: rarity } };
   if (byCategory) typeFilters.category = { option: found.category };
+  const ilvl = cleanMinMax(extra?.itemLevel);
+  if (ilvl) typeFilters.ilvl = ilvl;
+  const quality = cleanMinMax(extra?.quality);
+  if (quality) typeFilters.quality = quality;
+
+  // Misc filters: corruption defaults to the item's own state unless overridden in the panel.
+  const miscFilters: Record<string, unknown> = {};
+  const corrupted = extra?.corrupted ?? (item.corrupted ? "true" : "false");
+  if (corrupted !== "any") miscFilters.corrupted = { option: corrupted };
+  if (extra?.mirrored && extra.mirrored !== "any") miscFilters.mirrored = { option: extra.mirrored };
+  if (extra?.sanctified && extra.sanctified !== "any") miscFilters.sanctified = { option: extra.sanctified };
+  if (extra?.fractured && extra.fractured !== "any") miscFilters.fractured_item = { option: extra.fractured };
+  if (extra?.desecrated && extra.desecrated !== "any") miscFilters.desecrated = { option: extra.desecrated };
+
+  // Trade filters (listing age, buyout price, collapse by account).
+  const tradeFilters: Record<string, unknown> = {};
+  if (extra?.indexed) tradeFilters.indexed = { option: extra.indexed };
+  if (extra?.collapse) tradeFilters.collapse = { option: "true" };
+  const priceRange = cleanMinMax(extra?.price);
+  if (priceRange || extra?.priceCurrency) {
+    tradeFilters.price = { ...(extra?.priceCurrency ? { option: extra.priceCurrency } : {}), ...priceRange };
+  }
+
   const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
   const query: Record<string, unknown> = {
     status: { option: status },
     stats: [{ type: "and", filters }, ...either],
     filters: {
       type_filters: { filters: typeFilters },
-      // Corruption changes what an item can still become: search the same state.
-      misc_filters: { filters: { corrupted: { option: item.corrupted ? "true" : "false" } } },
+      ...(Object.keys(miscFilters).length ? { misc_filters: { filters: miscFilters } } : {}),
       ...(options.maxRequiredLevel ? { req_filters: { filters: { lvl: { max: options.maxRequiredLevel } } } } : {}),
       ...(Object.keys(equipment).length ? { equipment_filters: { filters: equipment } } : {}),
+      ...(Object.keys(tradeFilters).length ? { trade_filters: { filters: tradeFilters } } : {}),
     },
   };
   if (!byCategory) query.type = found.base;

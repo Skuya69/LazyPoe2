@@ -341,3 +341,79 @@ describe("rarity filter", () => {
     expect(option(tradeSearch(magic, modData as unknown as ModData, { rarityFilter: "item" }).query)).toBe("magic");
   });
 });
+
+describe("extra trade filters", () => {
+  const gloves = parseItem(rareGloves)!;
+  const found = tradeRows(gloves, data);
+
+  it("adds open modifier pseudo stats for empty prefixes, suffixes, and total modifiers", () => {
+    const q = (
+      tradeQuery(
+        found,
+        {},
+        {
+          ...OPTIONS,
+          extra: {
+            emptyPrefixes: { min: 1 },
+            emptySuffixes: { min: 1, max: 2 },
+            emptyModifiers: { min: 2 },
+          },
+        },
+        gloves,
+      ) as Query
+    ).query;
+    expect(q.stats[0].filters).toEqual([
+      { id: "pseudo.pseudo_number_of_empty_prefix_mods", value: { min: 1 }, disabled: false },
+      { id: "pseudo.pseudo_number_of_empty_suffix_mods", value: { min: 1, max: 2 }, disabled: false },
+      { id: "pseudo.pseudo_number_of_empty_affix_mods", value: { min: 2 }, disabled: false },
+    ]);
+  });
+
+  it("supports item level, quality, rune sockets, misc states, and trade filters", () => {
+    const q = (
+      tradeQuery(
+        found,
+        {},
+        {
+          ...OPTIONS,
+          saleType: "available",
+          extra: {
+            itemLevel: { min: 80, max: 84 },
+            quality: { min: 20 },
+            runeSockets: { min: 2 },
+            corrupted: "any",
+            mirrored: "false",
+            sanctified: "false",
+            fractured: "true",
+            desecrated: "false",
+            indexed: "1day",
+            priceCurrency: "divine",
+            price: { min: 1, max: 5 },
+            collapse: true,
+          },
+        },
+        gloves,
+      ) as Query
+    ).query;
+    expect(q.status).toEqual({ option: "available" });
+    expect(q.filters.type_filters.filters.ilvl).toEqual({ min: 80, max: 84 });
+    expect(q.filters.type_filters.filters.quality).toEqual({ min: 20 });
+    expect(q.filters.equipment_filters.filters).toEqual({ rune_sockets: { min: 2 } });
+    expect(q.filters.misc_filters.filters).toEqual({
+      mirrored: { option: "false" },
+      sanctified: { option: "false" },
+      fractured_item: { option: "true" },
+      desecrated: { option: "false" },
+    });
+    expect(q.filters.trade_filters.filters).toEqual({
+      indexed: { option: "1day" },
+      collapse: { option: "true" },
+      price: { option: "divine", min: 1, max: 5 },
+    });
+  });
+
+  it("omits misc_filters when corrupted is set to any and no other misc filter is active", () => {
+    const q = (tradeQuery(found, {}, { ...OPTIONS, extra: { corrupted: "any" } }, gloves) as Query).query;
+    expect(q.filters.misc_filters).toBeUndefined();
+  });
+});

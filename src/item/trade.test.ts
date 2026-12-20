@@ -417,3 +417,58 @@ describe("extra trade filters", () => {
     expect(q.filters.misc_filters).toBeUndefined();
   });
 });
+
+describe("modifier groups", () => {
+  const gloves = parseItem(rareGloves)!;
+  const found = tradeRows(gloves, data);
+  const spell = { text: "# to Level of all Spell Skills", ids: ["explicit.stat_124131830"], min: 2 };
+  const twoIds = { text: "Same words", ids: ["explicit.stat_1", "explicit.stat_2"], max: 5 };
+  const statsOf = (extra: TradeOptions["extra"], picks = {}) => (tradeQuery(found, picks, { ...OPTIONS, extra }, gloves) as Query).query.stats;
+  const filter = (id: string, value: object) => ({ id, value, disabled: false });
+
+  it("leaves the search as it was when nothing is added", () => {
+    const picks = presetPicks(found, "similar", OPTIONS);
+    const plain = JSON.stringify(tradeQuery(found, picks, OPTIONS, gloves));
+    expect(JSON.stringify(tradeQuery(found, picks, { ...OPTIONS, extra: {} }, gloves))).toBe(plain);
+    expect(JSON.stringify(tradeQuery(found, picks, { ...OPTIONS, extra: { groups: [{ type: "and", stats: [] }, { type: "not", stats: [] }, { type: "count", min: 2, stats: [] }] } }, gloves))).toBe(plain);
+  });
+
+  it("sends And, Not and Count groups", () => {
+    expect(statsOf({ groups: [{ type: "and", stats: [spell] }] })[1]).toEqual({ type: "and", filters: [filter("explicit.stat_124131830", { min: 2 })] });
+    expect(statsOf({ groups: [{ type: "not", stats: [twoIds] }] })[1]).toEqual({
+      type: "not", filters: [filter("explicit.stat_1", { max: 5 }), filter("explicit.stat_2", { max: 5 })],
+    });
+    expect(statsOf({ groups: [{ type: "count", min: 1, stats: [spell, twoIds] }] })[1]).toMatchObject({ type: "count", value: { min: 1 } });
+  });
+
+  it("searches a text listed under several ids as any of them", () => {
+    expect(statsOf({ groups: [{ type: "and", stats: [spell, twoIds] }] }).slice(1)).toEqual([
+      { type: "and", filters: [filter("explicit.stat_124131830", { min: 2 })] },
+      { type: "count", value: { min: 1 }, filters: [filter("explicit.stat_1", { max: 5 }), filter("explicit.stat_2", { max: 5 })] },
+    ]);
+  });
+
+  it("never asks for more modifiers than the group has, nor for less than one", () => {
+    const min = (n?: number) => statsOf({ groups: [{ type: "count", min: n, stats: [spell, twoIds] }] })[1].value;
+    expect([min(9), min(0), min(undefined), min(NaN)]).toEqual([{ min: 2 }, { min: 1 }, { min: 1 }, { min: 1 }]);
+  });
+
+  it("searches at least N of the item's ticked modifiers, the open slots still required", () => {
+    const picks = presetPicks(found, "exact", OPTIONS);
+    const ticked = statsOf({}, picks)[0].filters;
+    const stats = statsOf({ tickedMin: 3, emptyPrefixes: { min: 1 } }, picks);
+    expect(stats[0]).toEqual({ type: "and", filters: [filter("pseudo.pseudo_number_of_empty_prefix_mods", { min: 1 })] });
+    expect(stats[1]).toMatchObject({ type: "count", value: { min: 3 } });
+    expect(stats[1].filters).toEqual(expect.arrayContaining(ticked));
+  });
+
+  it("applies the item and trade filters to gems too", () => {
+    const gem = { ...gloves, gem: { level: 19 }, quality: 10, corrupted: false, baseType: "Comet" } as typeof gloves;
+    const q = (extra: TradeOptions["extra"]) => (tradeQuery(found, {}, { ...OPTIONS, extra }, gem) as Query).query.filters;
+    expect(q({}).misc_filters.filters.corrupted).toEqual({ option: "false" });
+    const set = q({ corrupted: "any", quality: { min: 20 }, indexed: "1day" });
+    expect(set.misc_filters.filters).toEqual({ gem_level: { min: 19, max: 19 } });
+    expect(set.type_filters.filters.quality).toEqual({ min: 20 });
+    expect(set.trade_filters.filters).toEqual({ indexed: { option: "1day" } });
+  });
+});

@@ -69,7 +69,7 @@ export const INDEXED_TIMES: { id: IndexedTime; label: string }[] = [
 ];
 
 /** Buyout price currency options on the trade site (`trade_filters.filters.price.option`). */
-export type PriceCurrency = "" | "exalted_divine" | "exalted" | "divine" | "chaos" | "alch" | "regal" | "vaal" | "annul" | "mirror";
+export type PriceCurrency = "" | "exalted_divine" | "exalted" | "divine" | "chaos" | "alch" | "regal" | "vaal" | "annul" | "mirror" | "aug" | "transmute";
 
 export const PRICE_CURRENCIES: { id: PriceCurrency; label: string }[] = [
   { id: "", label: "Exalted Equivalent" },
@@ -82,6 +82,8 @@ export const PRICE_CURRENCIES: { id: PriceCurrency; label: string }[] = [
   { id: "vaal", label: "Vaal Orb" },
   { id: "annul", label: "Orb of Annulment" },
   { id: "mirror", label: "Mirror of Kalandra" },
+  { id: "aug", label: "Orb of Augmentation" },
+  { id: "transmute", label: "Orb of Transmutation" },
 ];
 
 /** Extra trade-site filters set in the price check panel. */
@@ -106,6 +108,23 @@ export interface ExtraTradeFilters {
   priceCurrency?: PriceCurrency;
   price?: MinMax;
   collapse?: boolean;
+  /** Modifiers added by hand, in And / Not / Count groups as on the trade site. */
+  groups?: StatGroup[];
+  /** Search items with at least this many of the ticked modifiers (undefined: all of them). */
+  tickedMin?: number;
+}
+
+/** A modifier added by hand: every id the trade site lists its text under. */
+export interface PickedStat extends MinMax {
+  text: string;
+  ids: string[];
+}
+export type GroupType = "and" | "not" | "count";
+/** And: all of them. Not: none of them. Count: at least `min` of them. */
+export interface StatGroup {
+  type: GroupType;
+  min?: number;
+  stats: PickedStat[];
 }
 
 export type TotalsMode = "total" | "mods" | "both";
@@ -646,11 +665,80 @@ function cleanMinMax(range?: MinMax): { min?: number; max?: number } | undefined
   return Object.keys(out).length ? out : undefined;
 }
 
+/** The panel's item and trade filters, by the trade site's sections. */
+function extraFilters(extra: ExtraTradeFilters | undefined, item: ParsedItem) {
+  const type: Record<string, unknown> = {};
+  const ilvl = cleanMinMax(extra?.itemLevel);
+  if (ilvl) type.ilvl = ilvl;
+  const quality = cleanMinMax(extra?.quality);
+  if (quality) type.quality = quality;
+
+  // Corruption changes what an item can still become: the item's own state, unless changed.
+  const misc: Record<string, unknown> = {};
+  const states: [string, TriState | undefined][] = [
+    ["corrupted", extra?.corrupted ?? (item.corrupted ? "true" : "false")],
+    ["mirrored", extra?.mirrored],
+    ["sanctified", extra?.sanctified],
+    ["fractured_item", extra?.fractured],
+    ["desecrated", extra?.desecrated],
+  ];
+  for (const [id, state] of states) if (state && state !== "any") misc[id] = { option: state };
+
+  // Listing age, buyout price, one listing per account.
+  const trade: Record<string, unknown> = {};
+  if (extra?.indexed) trade.indexed = { option: extra.indexed };
+  if (extra?.collapse) trade.collapse = { option: "true" };
+  const price = cleanMinMax(extra?.price);
+  if (price || extra?.priceCurrency) trade.price = { ...(extra?.priceCurrency ? { option: extra.priceCurrency } : {}), ...price };
+  return { type, misc, trade };
+}
+
+interface SearchStat { id: string; value: object; disabled: false }
+/** One modifier of the search ("stat|option": a choice of the trade site, "Allocates …"). */
+function searchStat(target: string, range: MinMax): SearchStat {
+  const [id, option] = target.split("|");
+  return { id, value: option === undefined ? (cleanMinMax(range) ?? {}) : { option: Number(option) }, disabled: false };
+}
+/** A "count" of these modifiers: at least `min`, never more than there are. */
+const countOf = (min: number | undefined, size: number, filters: SearchStat[]) => ({
+  type: "count", value: { min: Math.min(Math.max(1, Math.round(min || 1)), size) }, filters,
+});
+
+/** The groups of modifiers added by hand; the empty ones are left out. */
+function groupStats(groups: StatGroup[] = []): object[] {
+  return groups.flatMap((group) => {
+    const all = group.stats.flatMap((s) => s.ids.map((id) => searchStat(id, s)));
+    if (!all.length) return [];
+    if (group.type === "not") return [{ type: "not", filters: all }];
+    if (group.type === "count") return [countOf(group.min, group.stats.length, all)];
+    const single = group.stats.filter((s) => s.ids.length === 1).map((s) => searchStat(s.ids[0], s));
+    const several = group.stats.filter((s) => s.ids.length > 1);
+    return [
+      ...(single.length ? [{ type: "and", filters: single }] : []),
+      ...several.map((s) => countOf(1, 1, s.ids.map((id) => searchStat(id, s)))),
+    ];
+  });
+}
+
+/** A gem's search, with the item and trade filters of the panel. */
+function gemSearch(item: ParsedItem, status: string, extra: ExtraTradeFilters | undefined): object {
+  const search = gemQuery(item, status) as { query: { filters: Record<string, { filters: Record<string, unknown> }> } };
+  const { type, misc, trade } = extraFilters(extra, item);
+  const filters = search.query.filters;
+  Object.assign(filters.type_filters.filters, type);
+  delete filters.misc_filters.filters.corrupted;
+  Object.assign(filters.misc_filters.filters, misc);
+  if (Object.keys(trade).length) filters.trade_filters = { filters: trade };
+  return search;
+}
+
 /** The trade site search for the ticked rows. */
 export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: ParsedItem): object {
-  if(item.gem)return gemQuery(item,SALE_TYPES.some(s=>s.id===options.saleType)?options.saleType:DEFAULT_TRADE_OPTIONS.saleType);
-  const filters: object[] = [];
-  const either: object[] = [];
+  const extra = options.extra;
+  const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
+  if (item.gem) return gemSearch(item, status, extra);
+  const filters: SearchStat[] = [];
+  const either: { type: string; value: object; filters: SearchStat[] }[] = [];
   const equipment: Record<string, { min?: number; max?: number }> = {};
   for (const r of found.rows) {
     const p = picks[r.key];
@@ -659,15 +747,16 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     if (p.min !== undefined && Number.isFinite(p.min)) value.min = p.min;
     if (p.max !== undefined && Number.isFinite(p.max)) value.max = p.max;
     if (r.target.kind === "equipment") equipment[r.target.id] = value;
-    else if (r.target.alts)
-      either.push({ type: "count", value: { min: 1 }, filters: [r.target.id, ...r.target.alts].map((id) => ({ id, value, disabled: false })) });
-    else {
-      const [id, option] = r.target.id.split("|");
-      filters.push({ id, value: option === undefined ? value : { option: Number(option) }, disabled: false });
-    }
+    else if (r.target.alts) either.push(countOf(1, 1, [r.target.id, ...r.target.alts].map((id) => searchStat(id, value))));
+    else filters.push(searchStat(r.target.id, value));
   }
 
-  const extra = options.extra;
+  // "At least N of the ticked modifiers": one count, apart from what is always required.
+  const ticked = filters.length + either.length;
+  const tickedCount = extra?.tickedMin !== undefined && ticked > 0
+    ? countOf(extra.tickedMin, ticked, [...filters.splice(0), ...either.splice(0).flatMap((e) => e.filters)])
+    : undefined;
+
   // Open (empty) modifier slots: pseudo stats on the official PoE2 trade site.
   const emptyStats: [string, MinMax | undefined][] = [
     ["pseudo.pseudo_number_of_empty_prefix_mods", extra?.emptyPrefixes],
@@ -676,7 +765,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
   ];
   for (const [id, range] of emptyStats) {
     const value = cleanMinMax(range);
-    if (value) filters.push({ id, value, disabled: false });
+    if (value) filters.push(searchStat(id, value));
   }
 
   const runeSockets = cleanMinMax(extra?.runeSockets);
@@ -686,39 +775,18 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
   const rarity = found.unique ? "unique" : options.rarity && options.rarity !== "any" ? options.rarity : "nonunique";
   const typeFilters: Record<string, unknown> = { rarity: { option: rarity } };
   if (byCategory) typeFilters.category = { option: found.category };
-  const ilvl = cleanMinMax(extra?.itemLevel);
-  if (ilvl) typeFilters.ilvl = ilvl;
-  const quality = cleanMinMax(extra?.quality);
-  if (quality) typeFilters.quality = quality;
+  const { type, misc, trade } = extraFilters(extra, item);
+  Object.assign(typeFilters, type);
 
-  // Misc filters: corruption defaults to the item's own state unless overridden in the panel.
-  const miscFilters: Record<string, unknown> = {};
-  const corrupted = extra?.corrupted ?? (item.corrupted ? "true" : "false");
-  if (corrupted !== "any") miscFilters.corrupted = { option: corrupted };
-  if (extra?.mirrored && extra.mirrored !== "any") miscFilters.mirrored = { option: extra.mirrored };
-  if (extra?.sanctified && extra.sanctified !== "any") miscFilters.sanctified = { option: extra.sanctified };
-  if (extra?.fractured && extra.fractured !== "any") miscFilters.fractured_item = { option: extra.fractured };
-  if (extra?.desecrated && extra.desecrated !== "any") miscFilters.desecrated = { option: extra.desecrated };
-
-  // Trade filters (listing age, buyout price, collapse by account).
-  const tradeFilters: Record<string, unknown> = {};
-  if (extra?.indexed) tradeFilters.indexed = { option: extra.indexed };
-  if (extra?.collapse) tradeFilters.collapse = { option: "true" };
-  const priceRange = cleanMinMax(extra?.price);
-  if (priceRange || extra?.priceCurrency) {
-    tradeFilters.price = { ...(extra?.priceCurrency ? { option: extra.priceCurrency } : {}), ...priceRange };
-  }
-
-  const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
   const query: Record<string, unknown> = {
     status: { option: status },
-    stats: [{ type: "and", filters }, ...either],
+    stats: [{ type: "and", filters }, ...either, ...(tickedCount ? [tickedCount] : []), ...groupStats(extra?.groups)],
     filters: {
       type_filters: { filters: typeFilters },
-      ...(Object.keys(miscFilters).length ? { misc_filters: { filters: miscFilters } } : {}),
+      ...(Object.keys(misc).length ? { misc_filters: { filters: misc } } : {}),
       ...(options.maxRequiredLevel ? { req_filters: { filters: { lvl: { max: options.maxRequiredLevel } } } } : {}),
       ...(Object.keys(equipment).length ? { equipment_filters: { filters: equipment } } : {}),
-      ...(Object.keys(tradeFilters).length ? { trade_filters: { filters: tradeFilters } } : {}),
+      ...(Object.keys(trade).length ? { trade_filters: { filters: trade } } : {}),
     },
   };
   if (!byCategory) query.type = found.base;

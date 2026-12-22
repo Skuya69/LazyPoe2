@@ -7,7 +7,7 @@ import bundled from "./data/mod-data.json";
 import { clearModCaches, type ModData } from "./item/possible-mods";
 import { parseItem, type ParsedItem } from "./item/parser";
 import { resolveFrench } from "./item/french";
-import { logMessage } from "./updates";
+import { logMessage } from "./debug";
 
 const REMOTE_URL = "https://raw.githubusercontent.com/andyanthoine/LazyPoe2/main/src/data/mod-data.json";
 const STORAGE_KEY = "lazypoe2.modData";

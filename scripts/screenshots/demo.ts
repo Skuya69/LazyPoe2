@@ -117,7 +117,6 @@ const settings = {
     tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
     tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
     compare: { code: "", vk: 0, modifiers: [], label: "Not set" },
-    hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
     keepOpen: { code: "ShiftLeft", vk: 0x10, modifiers: [], label: "Shift" },
     closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
     notepad: { code: "", vk: 0, modifiers: [], label: "Not set" },
@@ -192,11 +191,11 @@ const settings = {
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   currencyMulti: params.get("multi") === "1",
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
+  // &wanted=1: a list of items looked for, the gloves among them.
+  claude: { enabled: false, goal: "", build: null, target: null, wanted: params.get("wanted") ? "[Gloves] 2\n+30 to maximum Life\n+20% to Fire Resistance\n10% increased Attack Speed\n\n[Ring] 2\n20% increased Spell Damage\n+25% to Fire Resistance\nTag: Critical\n\n[Pale Sovereign's Demand]" : "" },
   trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "none" },
-  chatCommands: params.get("chat") === "1",
-  playedCommand: params.get("played") === "1",
   altShortcuts: Object.fromEntries(
-    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad", "advancedCrafting", "advancedTrading"].map((k) => [
+    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "keepOpen", "closeOverlay", "showWindow", "notepad", "advancedCrafting", "advancedTrading"].map((k) => [
       k,
       k === "modCheck" && params.get("alt") ? { code: "Mouse4", vk: 0x05, modifiers: [], label: "Mouse Back" } : { code: "", vk: 0, modifiers: [], label: "None" },
     ]),
@@ -204,9 +203,7 @@ const settings = {
   optionsOrder: [],
   optionsCollapsed: [],
   optionsHidden: [],
-  checkUpdates: true,
   quitWithGame: false,
-  lastUpdateCheck: Math.floor(Date.now() / 1000),
   supporter: null,
   lastSeenVersion: params.get("seen") ?? "0.3.6",
 };
@@ -240,6 +237,8 @@ mockIPC(
       case "saved_delete":
         saved = saved.filter((e) => e.id !== (args as { id: string }).id);
         return;
+      case "claude_program":
+        return "C:\\Users\\you\\AppData\\Local\\LazyPoe2\\lazy-poe2.exe";
       case "price_leagues":
         return [
           { name: "Conquerors of Wraeclast", displayName: "Conquerors of Wraeclast", hardcore: false, indexed: true },
@@ -342,7 +341,7 @@ mockIPC(
   { shouldMockEvents: true },
 );
 
-// &wealth=1: sample Wealth data (never over existing data), and its panel opened. &played=1: with its button.
+// &wealth=1: sample Wealth data (never over existing data), and its panel opened.
 if (params.get("wealth") && !localStorage.getItem("lazypoe2-wealth-v2")) {
   const league = "Conquerors of Wraeclast", day = 86_400_000, start = Date.now() - 3 * day;
   const values = { "Orb of Transmutation": 0.0018, "Chaos Orb": 0.0383, "Exalted Orb": 0.00667, "Divine Orb": 1, "Regal Orb": 0.0021 };
@@ -356,7 +355,6 @@ if (params.get("wealth") && !localStorage.getItem("lazypoe2-wealth-v2")) {
       } },
     },
     quote: { fetchedAt: start + i * day, units: { exalted: 0.00667, divine: 1 }, values },
-    played: i ? { at: start + i * day - 5000, seconds: 40_000 + i * 5400 } : null,
   }));
   const tabs = ["C", "Gremio"].map((name, i) => ({ id: `t${i + 1}`, name, league }));
   localStorage.setItem("lazypoe2-wealth-v2", JSON.stringify({ version: 2, tabs, points }));

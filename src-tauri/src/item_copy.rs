@@ -126,7 +126,7 @@ fn send_copy() {
     }
 }
 
-pub(crate) fn key(vk: VIRTUAL_KEY, up: bool) -> INPUT {
+fn key(vk: VIRTUAL_KEY, up: bool) -> INPUT {
     INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {

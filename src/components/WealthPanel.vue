@@ -9,16 +9,14 @@ import type { Settings } from "../settings";
 import icons from "../wealth/icons.json";
 import { readCurrency } from "../wealth/reader";
 import { refresh, wealthLeague } from "../wealth/refresh";
-import { clientLog, rateOf, sendPlayed } from "../wealth/played";
 import { ariaSort, nextSort, savedSort, sortRows, type Sort, type SortColumn } from "../wealth/sort";
-import { dateLabels, duration, num, signed, when } from "../wealth/format";
+import { dateLabels, num, when } from "../wealth/format";
 import {
   addTab, deleteAll, emptyArchive, latest, loadArchive, OLD_KEY, pointsOf, removeTab, sameLeague, saveArchive, series, slotValue, STORAGE_KEY,
   tabsOf, totalOf, unitPrice, type Archive, type Point,
 } from "../wealth/history";
 
-const props = defineProps<{ settings: Settings | null; pinned?: boolean }>();
-const emit = defineEmits<{ chatOptions: []; playedSending: []; playedFinished: [] }>();
+const props = defineProps<{ settings: Settings | null }>();
 
 const error = ref("");
 const busy = ref(false);
@@ -65,7 +63,6 @@ const tabName = (id: string) => {
 const points = computed(() => pointsOf(archive.value, league.value));
 const last = computed<Point | undefined>(() => latest(points.value));
 const total = computed(() => (last.value ? totalOf(last.value) : null));
-const rate = computed(() => rateOf(archive.value, league.value, canSend.value ? "Send /played, then Refresh." : clientLog.hint));
 const read = computed(() => tabs.value.filter((t) => last.value?.readings[t.id]));
 const rows = (point: Point, tabId: string) =>
   sortRows(
@@ -138,32 +135,10 @@ const confirmed = () =>
     asking.value = "";
   });
 
-/** "Send /played" is turned on (Options → Chat commands). */
-const canSend = computed(() => !!props.settings?.playedCommand);
-const sending = ref(false);
-const played = ref<{ text: string; failed?: boolean } | null>(null);
-async function sendNow() {
-  if (sending.value || busy.value) return;
-  sending.value = true;
-  emit("playedSending");
-  played.value = null;
-  try {
-    // Only reached from its own button: one click, sent once. The screen isn't read.
-    await sendPlayed();
-    played.value = { text: "Played time received. Now Refresh." };
-  } catch (e) {
-    played.value = { text: e instanceof Error ? e.message : String(e), failed: true };
-  } finally {
-    sending.value = false;
-    emit("playedFinished");
-  }
-}
-
 async function refreshNow() {
-  if (busy.value || sending.value) return;
+  if (busy.value) return;
   busy.value = true;
   error.value = "";
-  played.value = null;
   const at = league.value;
   try {
     // Only reached from the button: one click, one screen read.
@@ -177,7 +152,6 @@ async function refreshNow() {
         await refreshPrices(props.settings?.prices);
         return prices.snapshot;
       },
-      played: clientLog,
       now: () => Date.now(),
     });
     persist(next);
@@ -249,19 +223,9 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
         </p>
         <p class="dim">{{ when(last.at) }}<template v-if="missing(total)"> · {{ t("not counted: {list}", { list: missing(total) }) }}</template></p>
       </div>
-      <div class="rate">
-        <p v-if="'perHour' in rate" :title="t('{gain} divine, {n} counters compared', { gain: signed(rate.gain), n: rate.compared })">
-          <strong>{{ signed(rate.perHour) }}</strong> <img :src="icon('Divine Orb')" :alt="t('Divine Orbs')" /> {{ t("per hour") }}
-        </p>
-        <p v-else><strong>—</strong> <img :src="icon('Divine Orb')" :alt="t('Divine Orbs')" /> {{ t("per hour") }}</p>
-        <p class="dim">
-          <template v-if="'perHour' in rate">{{ t("over {time} played", { time: duration(rate.seconds) }) }}<template v-if="tabs.length > 1"> · {{ tabName(rate.tabId) }}</template></template>
-          <template v-else>{{ t(rate.reason) }}</template>
-        </p>
-      </div>
     </div>
 
-    <fieldset class="controls" :disabled="busy || sending || damaged || !league">
+    <fieldset class="controls" :disabled="busy || damaged || !league">
       <legend class="dim">{{ tabs.length > 1 ? t("Currency tab open in the game") : t("Currency tab") }}</legend>
       <span v-for="tab in tabs" :key="tab.id" class="tab" :class="{ on: tabs.length > 1 && tab.id === selected }">
         <label v-if="tabs.length > 1"><input type="radio" name="wealth-tab" :checked="tab.id === selected" @change="select(tab.id)" />{{ tabName(tab.id) }}</label>
@@ -278,14 +242,7 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
       <button v-else @click="startAdding">{{ t("Add tab") }}</button>
     </fieldset>
     <div v-if="tabs.length" class="steps">
-      <span class="step">
-        <b>1</b>
-        <button v-if="canSend" :disabled="busy || sending || damaged" @click="sendNow">{{ sending ? t("Sending…") : t("Send /played") }}</button>
-        <span v-else>{{ t("Type /played in the game") }} <span class="dim">{{ t("(or") }} <button class="link" @click="emit('chatOptions')">{{ t("turn on a button") }}</button> {{ t("in Options, Chat commands)") }}</span></span>
-      </span>
-      <span class="step"><b>2</b><button class="refresh" :disabled="busy || sending || damaged || !league" @click="refreshNow">{{ busy ? t("Reading…") : t("Refresh") }}</button></span>
-      <span v-if="played" role="status" :class="played.failed ? 'error' : 'received'">{{ t(played.text) }}</span>
-      <span v-else class="dim">{{ t("Step 1 is only for the rate per hour.") }}<template v-if="canSend && !pinned">{{ " " + t("Pin this window to keep it in view.") }}</template></span>
+      <button class="refresh" :disabled="busy || damaged || !league" @click="refreshNow">{{ busy ? t("Reading…") : t("Refresh") }}</button>
     </div>
     <p v-if="!tabs.length && !damaged" class="dim">{{ t("Name your Currency tab once. Then open it in the game and click Refresh.") }}</p>
     <p v-else-if="!last && !damaged" class="dim">{{ t("Open the tab in the game, then click Refresh.") }}</p>
@@ -369,7 +326,6 @@ img { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: middle; 
 .summary > div { min-width: 0; flex: 0 1 auto; }
 .total { font-size: 1.7rem; line-height: 1.25; }
 .total small { font-size: 0.55em; color: #a59d8a; }
-.rate p:first-child { font-size: 1.15rem; line-height: 2.125rem; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border: none; padding: 0; margin: 0 0 0.6rem; min-width: 0; }
 .controls legend { padding: 0; margin-bottom: 0.3rem; }
 button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 3px; padding: 0.3rem 0.8rem; cursor: pointer; font: inherit; }
@@ -382,10 +338,6 @@ button.danger { background: #3a1512; border-color: #e0574a; color: #ff8a7e; }
 button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
 .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.6rem; }
 .steps .error { margin: 0; }
-.step { display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; }
-.step b { flex: none; width: 1.4em; height: 1.4em; border: 1px solid #6b604c; border-radius: 50%; color: #d8b36a; font-size: 0.8em; line-height: 1.4em; text-align: center; }
-.received { color: #2fd6a6; }
-button.link { background: none; border: none; padding: 0; color: #d8b36a; text-decoration: underline; }
 .tab { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid #3a342a; border-radius: 3px; background: #1e1a15; }
 .tab.on { border-color: #2fd6a6; }
 .tab label, .tab .only { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.2rem 0.3rem 0.6rem; min-width: 0; overflow-wrap: anywhere; }

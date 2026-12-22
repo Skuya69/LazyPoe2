@@ -1,6 +1,7 @@
 // Official Lucide SVG definitions. ISC / Feather MIT: public/lucide-LICENSE.txt
 export const iconShapes = {
   "search": "<path d=\"m21 21-4.34-4.34\" />\n  <circle cx=\"11\" cy=\"11\" r=\"8\" />",
+  "check": "<path d=\"M20 6 9 17l-5-5\" />",
   "x": "<path d=\"M18 6 6 18\" />\n  <path d=\"m6 6 12 12\" />",
   "chevron-left": "<path d=\"m15 18-6-6 6-6\" />",
   "circle-question-mark": "<circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\" />\n  <path d=\"M12 17h.01\" />",

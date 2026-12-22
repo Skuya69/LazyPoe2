@@ -33,7 +33,7 @@ export function migrateV1(old: OldArchive): Archive {
     latest.set(key, readings);
     const last = p.scans.reduce((a, b) => (b.at >= a.at ? b : a));
     points.push({
-      id: p.id, league: league(p.owner), at: p.at, tabId: last.tabId, readings, played: null,
+      id: p.id, league: league(p.owner), at: p.at, tabId: last.tabId, readings,
       quote: p.quote && { fetchedAt: p.quote.fetchedAt, values: p.quote.values, units: p.quote.units },
     });
   }

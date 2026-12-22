@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-Windows%2010%20%2F%2011-4C8DFF?style=for-the-badge&logo=windows" alt="Download"></a>
+  <a href="../../actions/workflows/build.yml"><img src="https://img.shields.io/badge/Download-Windows%2010%20%2F%2011-4C8DFF?style=for-the-badge&logo=windows" alt="Download"></a>
   &nbsp;
   <a href="https://discord.gg/97XVhFRtr5"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
   &nbsp;
@@ -60,6 +60,13 @@ Rendered by the actual Vue frontend with a simulated backend and generic sample 
 |:---:|:---:|:---:|
 | ![Notepad with a generic checklist](docs/notepad-amethyst.png) | ![Unlocked screen note with title and tasks](docs/note-amethyst.png) | ![Wealth with illustrative local history](docs/wealth-amethyst.png) |
 
+> **This is a fork** of [andyanthoine/LazyPoe2](https://github.com/andyanthoine/LazyPoe2) 0.3.35, not an official release. What it changes:
+>
+> - **Items I'm looking for**: write the items your build needs, or fill the list from the Path of Building build you aim for. When you check an item, a ★ banner tells you if it is one of them, which modifiers it has and which it lacks. One click opens the same search on the official trade site.
+> - **Claude and my build**: paste a Path of Building code and your goal, and the Claude app can read them, with your list and the last item you checked. It connects on your computer (MCP), with your own Claude account; nothing is shared until you turn it on.
+> - **No chat commands**: `/hideout` and **Send /played** are removed from the code, and divines per hour with them. The only keys the fork sends to the game are one item copy per key press.
+> - **No automatic updates**: an update from the original would remove these changes. Builds are under [Actions](../../actions/workflows/build.yml), in the "Artifacts" of a run.
+
 [Features](#features) · [Download](#download) · [Getting started](#getting-started) · [FAQ](#faq) · [Release history](CHANGELOG.md)
 
 ## Game interaction and privacy
@@ -67,10 +74,8 @@ Rendered by the actual Vue frontend with a simulated backend and generic sample 
 LazyPoe2 uses clipboard text, screen reading and public services rather than game memory. No third-party tool can guarantee freedom from sanctions.
 
 - it **never reads or writes the game's memory**, injects nothing and doesn't touch network traffic;
-- the normal item checks request **one item copy per key press**; optional chat commands are described below;
+- the item checks request **one item copy per key press**, the only keys LazyPoe2 sends to the game;
 - it only uses the **clipboard** (the game's own item copy, read once per key press), the **Client.txt** log file (read only), **public APIs** (the official trade site, poe.ninja) and, on manual screen reads, a **capture of the game window** (Windows OCR for Alt + B; a fixed-layout Currency reader for Wealth) (read only, nothing sent to the game).
-
-Optional chat commands go beyond the one-action rule and are **off by default**: F5 sends `/hideout`, and Wealth can offer **Send /played**. Both open chat, paste and send a command. Enable them only if you accept that risk.
 
 ## Features
 
@@ -79,7 +84,6 @@ Optional chat commands go beyond the one-action rule and are **off by default**:
 - **Notepad** — save local text with titles, bullet lists or tasks and per-line priorities. Copy saved content, edit it or delete it; the configurable shortcut is unassigned by default. The [poe.re](https://poe.re) link helps prepare regex; notes never execute regex or send text to the game.
 - **Screen notes** — show a saved note with an optional title, font, size, text colour and background opacity. While the main menu has focus, drag or resize the note by its edges/corner, double-click to edit in Notepad, or use × to hide it. Otherwise notes lock and clicks pass through. Hiding preserves the saved note; Delete erases it, after a confirmation. A note stays on its monitor when you use several.
 - **Wealth** — manually open your Currency tab, select its matching tab in Wealth and click **Refresh** once per read. Local history (the last 200 readings of each league), sortable quantities and totals use archived prices. Unknown counters and missing prices are excluded and reported; this is a partial fixed-layout reader, not support for every resolution or stash layout. Refresh never sends a game command. Moving currency between tabs can temporarily double-count it until both tabs are refreshed.
-- **Divines per hour** — uses comparable readings and a recent `/played` answer in Client.txt (English answers currently supported). Type the command yourself, or explicitly enable the separate Send /played option and accept its warning. It returns to Wealth after the answer; Refresh remains a separate click.
 - **Themes** — **Amethyst and gold** is the default; **Minimal** is available under Options → Language and window. The selection persists across windows; note styles and item colours remain configurable.
 
 **Crafting**
@@ -155,7 +159,7 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 ## FAQ
 
-**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check or press Search in Advanced Trading. They see your IP address, like any visit to these sites. Settings, saved crafts and saved trades are stored in `%APPDATA%\com.lazypoe2.app`.
+**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check or press Search in Advanced Trading. They see your IP address, like any visit to these sites. Settings, saved crafts and saved trades are stored in `%APPDATA%\com.lazypoe2.app`.
 
 **Will the price check get me rate-limited?** Each price check or Advanced Trading search is one search, plus one request per 10 prices; a bulk exchange search is a single request. LazyPoe2 follows the trade site's limits and tells you when to wait.
 
@@ -163,7 +167,7 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 **Does it need an update after each game patch?** Usually not: the mod data is refreshed every day on this repository, and LazyPoe2 downloads it by itself (once a day). New versions of the app are only needed for new features.
 
-**How do I update it?** When a new version is out, a banner appears at the top of the main window: one click downloads it from this page's releases, checks its signature, installs it and restarts, keeping your settings.
+**How do I update it?** This fork doesn't update itself: download the newest installer from [Actions](../../actions/workflows/build.yml) and run it over the installed version. Your settings stay.
 
 **Something went wrong, is there a log?** Yes: `lazypoe2.log` in `%LOCALAPPDATA%\com.lazypoe2.app\logs`. It stays on your PC and never grows past about 512 KB. Open it with **Open the log** in the settings. The easiest way to share it: **Copy diagnostic info**, then paste it in a [bug report](../../issues/new). It has your settings and the end of the log, but no donor name or code.
 

@@ -24,7 +24,7 @@ const features = computed<Feature[]>(() => {
   const list: (Feature | false)[] = [
     { icon: "palette", name: "Theme", noKey: true, text: "Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved." },
     { icon: "notebook-pen", name: "Notepad", key: keys?.notepad, text: "Choose title, format and screen style before saving. New notes start with transparent backgrounds. Save plain text, bullets or tasks locally, each with a title; deleting a note asks for confirmation. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through." },
-    { icon: "coins", name: "Wealth", noKey: true, text: "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click." },
+    { icon: "coins", name: "Wealth", noKey: true, text: "What your Currency tabs are worth, read from the screen once per click on Refresh, with its history." },
     {
       icon: "search",
       name: "Mod check",
@@ -66,12 +66,6 @@ const features = computed<Feature[]>(() => {
       name: "Screen read",
       key: keys?.screenRead,
       text: "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.",
-    },
-    !!s?.chatCommands && {
-      icon: "house",
-      name: "Go to hideout",
-      key: keys?.hideout,
-      text: "Types /hideout in the game chat.",
     },
   ];
   return list.filter((f): f is Feature => !!f);

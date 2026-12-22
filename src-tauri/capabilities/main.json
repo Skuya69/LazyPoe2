@@ -1,14 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The LazyPoe2 window: options, help, updates. The only one that updates, restarts, starts with Windows, exports, imports, and changes the donor code.",
+  "description": "The LazyPoe2 window: options and help. The only one that starts with Windows, exports, imports, and changes the donor code.",
   "windows": [
     "main"
   ],
   "permissions": [
     "allow-wealth-capture",
-    "allow-played-answers",
-    "allow-send-played",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:event:allow-emit",
@@ -22,15 +20,18 @@
     "core:window:allow-set-focus",
     "core:window:allow-set-always-on-top",
     "core:window:allow-close",
-    "updater:allow-check",
-    "updater:allow-download-and-install",
-    "process:allow-restart",
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled",
     {
       "identifier": "opener:allow-open-url",
       "allow": [
+        {
+          "url": "https://github.com/Skuya69/LazyPoe2"
+        },
+        {
+          "url": "https://github.com/Skuya69/LazyPoe2/*"
+        },
         {
           "url": "https://github.com/andyanthoine/LazyPoe2"
         },
@@ -77,6 +78,7 @@
     "allow-import-apply",
     "allow-debug-record",
     "allow-debug-report",
-    "allow-open-debug-report"
+    "allow-open-debug-report",
+    "allow-claude-program"
   ]
 }

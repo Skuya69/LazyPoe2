@@ -846,6 +846,7 @@ async function searchTrade() {
       :score-levels="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.scoreSkip) ? settings?.itemCheck?.levels : undefined"
       :my-gear="settings?.myGear"
       :item-text="itemText"
+      :wanted="settings?.claude?.wanted"
       :compare-now="compareNow"
       :compare="settings?.itemCheck?.compare !== false"
       @rules="async (r) => (settings = await saveProfileRules(r))"

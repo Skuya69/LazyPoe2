@@ -1,5 +1,13 @@
 # Changelog
 
+## Fork, based on 0.3.35
+
+- Items I'm looking for (Options → Claude and my build): a list of items with their minimum modifiers. An item you check that matches gets a ★ banner, with what it has and what it lacks. Fill the list from the Path of Building build you aim for, and open each search on the official trade site.
+- Claude and my build: imports a Path of Building code and lets the Claude app read it, with your goal, your list and the last item you checked (off by default).
+- Removed: chat commands (/hideout and Send /played, with divines per hour) and automatic updates.
+- The fork's own "More filters" and saved searches of 0.3.28 give way to the original's Advanced Trading and saved trades.
+- English by default.
+
 ## 0.3.35
 
 - The button that took you to a seller's hideout, in the price check, the exchange sellers and Advanced Trading, is removed: GGG's rules don't allow it. Please update.

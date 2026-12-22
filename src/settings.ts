@@ -91,8 +91,6 @@ export interface Settings {
     tradeSearch: Binding;
     /** Copies the hovered item and opens its search straight on the trade site. */
     tradeSite: Binding;
-    /** Chat command /hideout (only while chatCommands is on). */
-    hideout: Binding;
     /** Reads the modifiers on screen (OCR): the Well of Souls' options… */
     screenRead: Binding;
     /** Copies the hovered item and compares it with the saved gear; code "" = not set. */
@@ -189,25 +187,37 @@ export interface Settings {
   prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
   /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
-  /** Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, off until the user turns them on. */
-  chatCommands: boolean;
-  /** Wealth's "Send /played" button: the same warning, its own switch. */
-  playedCommand: boolean;
+  /** What the Claude app may read (Options → Claude and my build), only while `enabled`. */
+  claude?: {
+    enabled: boolean;
+    /** What the user wants from their build, in their words. */
+    goal: string;
+    build?: ImportedBuild | null;
+    /** The build they aim for. */
+    target?: ImportedBuild | null;
+    /** The items they are looking for, as they wrote them (src/item/wanted.ts); used with Claude or without. */
+    wanted?: string;
+  };
   /** Order of the option sections (ids); missing ones go last. */
   optionsOrder: string[];
   /** Option sections the user collapsed. */
   optionsCollapsed: string[];
   optionsHidden?: string[];
-  /** Looks for a new version on GitHub once a day. */
-  checkUpdates: boolean;
   /** Quit LazyPoe2 once Path of Exile 2, seen running this session, has stayed closed for 10 s. */
   quitWithGame: boolean;
-  /** Last update check, in seconds since 1970. */
-  lastUpdateCheck: number;
   /** Donor name and code (hides the donate button). */
   supporter: { name: string; code: string } | null;
   /** The version whose "What's new" was seen ("" in settings from before it existed). */
   lastSeenVersion: string;
+}
+
+/** A Path of Building build, already turned into text. */
+export interface ImportedBuild {
+  /** "Lich, level 73". */
+  title: string;
+  /** Seconds since 1970. */
+  importedAt: number;
+  text: string;
 }
 
 /** The trade site's listing types ("status"): Instant Buyout, Instant Buyout and In Person, In Person… */
@@ -231,7 +241,6 @@ export const DEFAULT_SHORTCUTS: Settings["shortcuts"] = {
   closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
   showWindow: NO_BINDING,
   notepad: NO_BINDING,
-  hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
 };
 
 export const getSettings = () => invoke<Settings>("get_settings");

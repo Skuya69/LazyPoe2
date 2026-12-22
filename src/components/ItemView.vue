@@ -46,6 +46,7 @@ import {
 import { priceLabel, prices, valueLabel } from "../prices";
 import { defaultScope, gradeColourOf, hasScores, itemGrades, itemScore, modTypes, rangeLabel, ruleFor, verdict, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
+import WantedBanner from "./WantedBanner.vue";
 import { debugLog, debugState } from "../debug";
 
 const props = withDefaults(
@@ -73,6 +74,8 @@ const props = withDefaults(
     activeSet?: 1 | 2;
     /** This item's copied text, to save it as the user's gear. */
     itemText?: string;
+    /** The items the user is looking for (src/item/wanted.ts), as they wrote them. */
+    wanted?: string;
     /** "This is my gear" and "Compare" buttons shown. */
     compare?: boolean;
     /** Opened by the compare shortcut: the comparison is shown at once. */
@@ -709,6 +712,7 @@ onUnmounted(() => headObserver.disconnect());
     <div v-if="allocated.length" class="current">
       <p v-for="allocation in allocated" :key="allocation" class="mod-lines">{{ allocation }}</p>
     </div>
+    <WantedBanner v-if="wanted" :item="item" :list="wanted" />
     <p v-if="hasGrades" class="grades">
       <span v-if="gradeCount('good')" class="g-good">★ {{ t(gradeCount("good") === 1 ? "1 good modifier" : "{n} good modifiers", { n: gradeCount("good") }) }}</span>
       <span v-if="gradeCount('fair')" class="g-fair">⚠ {{ t(gradeCount("fair") === 1 ? "1 fair" : "{n} fair", { n: gradeCount("fair") }) }}</span>

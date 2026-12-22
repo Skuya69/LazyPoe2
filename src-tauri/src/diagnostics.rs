@@ -75,7 +75,6 @@ pub fn summary(app: &AppHandle) -> String {
             if s.overlay.position.is_some() { "saved" } else { "default" }
         ),
         format!("Default currencies: {}", s.default_currencies.join(", ")),
-        format!("Update check: {}", if s.check_updates { "daily" } else { "off" }),
         format!("Supporter: {}", if supporter::is_supporter(&s) { "yes" } else { "no" }),
         format!(
             "Shortcuts (codes): mod check = {}, stays open = {}, price check = {}, trade site = {}, keep open = {}, close = {}, show window = {}",
@@ -102,7 +101,6 @@ pub fn summary(app: &AppHandle) -> String {
                 ("notepad", &alt.notepad),
                 ("advanced crafting", &alt.advanced_crafting),
                 ("advanced trading", &alt.advanced_trading),
-                ("hideout", &alt.hideout),
             ]
             .iter()
             .filter(|(_, b)| b.is_set())
@@ -110,12 +108,6 @@ pub fn summary(app: &AppHandle) -> String {
             .collect();
             format!("Alternate shortcuts: {}", if set.is_empty() { "none".into() } else { set.join(", ") })
         },
-        format!(
-            "Chat commands (against GGG's rules, opt-in): {}{}",
-            if s.chat_commands { "ON" } else { "off" },
-            if s.chat_commands { format!(", /hideout = {}", shortcut_code(&shortcuts.hideout)) } else { String::new() }
-        ),
-        format!("Send /played button (against GGG's rules, opt-in): {}", if s.played_command { "ON" } else { "off" }),
         format!("Language: {}", s.language),
     ]
     .join("\n")

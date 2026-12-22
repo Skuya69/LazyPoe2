@@ -142,6 +142,14 @@ const CATEGORIES: Record<string, string> = {
 /** The same categories by the item class as copied ("Boots", "Relics"), for a base the data doesn't know. */
 const COPIED_CATEGORIES = new Map(Object.entries(CATEGORIES).map(([cls, category]) => [classLabel(cls), category]));
 
+/** "Rings" and "ring", "Quarterstaves" and "quarterstaff": one item type. */
+export const classKey = (label: string) => label.trim().toLowerCase().replace(/staves$/, "staff").replace(/^foci$/, "focus").replace(/s$/, "");
+/** The trade category of an item type written by the user ("ring", "Body Armours"). */
+export const categoryOf = (label: string): string | undefined => {
+  for (const [copied, category] of COPIED_CATEGORIES) if (classKey(copied) === classKey(label)) return category;
+  return undefined;
+};
+
 /** Shown instead of searching for an item whose base and kind are both unknown. */
 export const UNKNOWN_BASE = "LazyPoe2 doesn't know this item's base type, so no search was sent.";
 

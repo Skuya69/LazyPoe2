@@ -7,8 +7,6 @@ const COMMANDS: &[&str] = &[
     "hide_note",
     "edit_note",
     "wealth_capture",
-    "played_answers",
-    "send_played",
     "show_overlay",
     "hide_overlay",
     "overlay_max_height",
@@ -53,6 +51,7 @@ const COMMANDS: &[&str] = &[
     "open_debug_report",
     "supporter_status",
     "unlock_supporter",
+    "claude_program",
 ];
 
 fn main() {

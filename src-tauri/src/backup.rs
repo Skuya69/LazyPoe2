@@ -1,6 +1,6 @@
 //! Settings export and import (Options → Backup): every setting, or only the build profiles (to
-//! share map marks and item rules). Personal data — the account name and the supporter code
-//! — is left out unless the user asks for it. Nothing of the file's content is logged.
+//! share map marks and item rules). Personal data — the account name, the supporter code,
+//! the imported builds, the goal and the items looked for — is left out unless the user asks for it. Nothing of the file's content is logged.
 //! A file of LazyPoe2 0.3.34 or before may hold a trade-site login: it is ignored.
 
 use std::sync::Mutex;
@@ -58,12 +58,12 @@ pub fn build(app: &AppHandle, current: &Settings, profiles_only: bool, personal:
     }
     let mut copy = current.clone();
     // Local to this computer: not worth carrying over.
-    copy.last_update_check = 0;
     copy.last_seen_version = String::new();
     backup.saved = Some(crate::saved::export(app, if personal { None } else { Some(&current.trade.account) })?.into());
     if !personal {
         copy.trade.account = String::new();
         copy.supporter = None;
+        copy.claude = Default::default();
     }
     backup.settings = Some(exported_settings(&copy)?);
     Ok(backup)
@@ -100,7 +100,6 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     next.migrate_keys();
     next.notepad = current.notepad.clone();
     next.note_details = current.note_details.clone();
-    next.last_update_check = current.last_update_check;
     next.last_seen_version = current.last_seen_version.clone();
     // Left out of the file: keep this computer's own.
     if next.trade.account.is_empty() {
@@ -109,6 +108,11 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     if next.supporter.is_none() {
         next.supporter = current.supporter.clone();
     }
+    if next.claude.build.is_none() && next.claude.target.is_none() && next.claude.goal.is_empty() && next.claude.wanted.is_empty() {
+        next.claude = current.claude.clone();
+    }
+    // Letting Claude read is this computer's choice, never a file's.
+    next.claude.enabled = current.claude.enabled;
     Ok(next)
 }
 
@@ -303,6 +307,26 @@ mod tests {
         assert!(!direct_summary.account);
     }
 
+    #[test]
+    fn a_file_never_turns_claude_on_nor_empties_the_build() {
+        let file = |claude: serde_json::Value| Backup {
+            app: "LazyPoe2".into(),
+            kind: "all".into(),
+            settings: Some(serde_json::json!({ "claude": claude })),
+            ..Default::default()
+        };
+        let mut current = Settings::default();
+        current.claude.goal = "Mine".into();
+        current.claude.wanted = "[Ring]".into();
+        let next = merged(&current, &file(serde_json::json!({ "enabled": true }))).unwrap();
+        assert!(!next.claude.enabled);
+        assert_eq!((next.claude.goal.as_str(), next.claude.wanted.as_str()), ("Mine", "[Ring]"));
+        current.claude.enabled = true;
+        let next = merged(&current, &file(serde_json::json!({ "goal": "Restored" }))).unwrap();
+        assert!(next.claude.enabled);
+        assert_eq!(next.claude.goal, "Restored");
+    }
+
     /// A full backup of 0.3.34, with the trade-site login of that time and the chat command.
     #[test]
     fn an_old_backup_with_a_trade_login_still_loads_without_it() {
@@ -324,8 +348,7 @@ mod tests {
         assert_eq!((summary.account, summary.saved), (true, 1));
         let next = merged(&Settings::default(), &parsed).unwrap();
         assert_eq!((next.language.as_str(), next.trade.account.as_str(), next.trade.listings), ("fr", "Me#1234", 20));
-        assert!(next.chat_commands);
-        assert_eq!(next.shortcuts.hideout.code, "F6");
+        assert!(!serde_json::to_string(&next).unwrap().contains("hideout"));
         assert!(!serde_json::to_string(&parsed).unwrap().contains("0123456789abcdef"));
     }
 }

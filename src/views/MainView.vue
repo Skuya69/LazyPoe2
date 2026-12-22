@@ -14,11 +14,9 @@ import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
 import NotepadPanel from "../components/NotepadPanel.vue";
-import { createPlayedReturn } from "../wealth/played-return";
 import WealthPanel from "../components/WealthPanel.vue";
 import SpanishNote from "../components/SpanishNote.vue";
 import { invoke } from "@tauri-apps/api/core";
-import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
 import { prices, refreshPrices } from "../prices";
 import { marketName } from "../item/market";
@@ -43,12 +41,6 @@ const optionsOpen = ref(false);
 /** Help view ("?" in the title bar): each feature and how to use it. */
 const helpOpen = ref(false);
 const wealthOpen = ref(false);
-const playedPending = ref(false);
-const playedReturn = createPlayedReturn(
-  (pending) => { playedPending.value = pending; },
-  () => invoke("send_played", { windowAction: "return" }),
-);
-watch([wealthOpen, optionsOpen, helpOpen], () => playedReturn.cancel(), { flush: "sync" });
 const notepadOpen = ref(false);
 /** The note to open for editing (double-click on a screen note); `seq` refocuses the same note again. */
 const noteToEdit = ref<{ index: number; seq: number }>();
@@ -62,8 +54,6 @@ function openNotepad(event?: { payload?: unknown }) {
   notepadOpen.value = true;
 }
 watch([optionsOpen, helpOpen, wealthOpen], (views) => { if (views.some(Boolean)) notepadOpen.value = false; });
-/** The title bar's pin. */
-const pinned = ref(false);
 watch([optionsOpen, helpOpen], ([options, help]) => { if (options || help) wealthOpen.value = false; });
 watch(optionsOpen, (open) => open && (helpOpen.value = false));
 watch(helpOpen, (open) => open && (optionsOpen.value = false));
@@ -122,7 +112,6 @@ let unlistenSearch: UnlistenFn | undefined;
 /** A search for the options, from a line of the overlay (a new object each time, so it runs again). */
 const optionsSearch = ref<{ text: string } | null>(null);
 function dismissMainView() {
-  playedReturn.cancel();
   notepadOpen.value = false;
   // Clear the return route first: closing must never reopen an overlay.
   openedFrom = null;
@@ -135,7 +124,6 @@ onMounted(async () => {
   watchDebugState();
   try {
     settings.value = await getSettings();
-    dailyUpdateCheck();
     refreshPrices(settings.value.prices);
     refreshModData();
     refreshSupporter();
@@ -164,7 +152,6 @@ onMounted(async () => {
   }
 });
 onUnmounted(() => {
-  playedReturn.cancel();
   unlisten?.();
   unlistenSettings?.();
   unlistenOptions?.();
@@ -177,10 +164,7 @@ onUnmounted(() => {
 <template>
   <div class="window">
   <TitleBar
-    :played-pending="playedPending"
     @closing="dismissMainView"
-    @abandon-played="playedReturn.cancel()"
-    @pinned="(on) => (pinned = on)"
     :options-open="optionsOpen"
     :help-open="helpOpen"
     :back-open="wealthOpen || notepadOpen"
@@ -195,16 +179,11 @@ onUnmounted(() => {
     <button class="wealth-access" @click="openNotepad()"><AppIcon name="notebook-pen" /> {{ t("Notepad") }}</button>
     </template>
     <NotepadPanel v-if="notepadOpen && settings" :settings="settings" :focus-note="noteToEdit" @saved="settings = $event" />
-    <WealthPanel v-else-if="wealthOpen" :settings="settings" :pinned="pinned" @played-sending="playedReturn.begin()" @played-finished="playedReturn.finish()" @chat-options="optionsSearch = { text: t('Send /played') }; optionsOpen = true" />
+    <WealthPanel v-else-if="wealthOpen" :settings="settings" />
     <template v-else>
     <div v-if="debugState.recording" class="recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}
       <button @click="optionsOpen = true">{{ t("Options") }}</button>
-    </div>
-    <div v-if="updateState.available" class="update-banner">
-      {{ t("LazyPoe2 {version} is available.", { version: updateState.available.version }) }}
-      <button v-if="updateState.progress === null" @click="installUpdate">{{ t("Install and restart") }}</button>
-      <span v-else>{{ t("Downloading… {percent}%", { percent: updateState.progress }) }}</span>
     </div>
     <template v-if="optionsOpen">
       <h1 class="options-title">{{ t("Options") }}</h1>
@@ -234,6 +213,7 @@ onUnmounted(() => {
       :score-levels="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.scoreSkip) ? settings?.itemCheck?.levels : undefined"
       :my-gear="settings?.myGear"
       :item-text="itemText"
+      :wanted="settings?.claude?.wanted"
       :compare="settings?.itemCheck?.compare !== false"
       @rules="async (r) => (settings = await saveProfileRules(r))"
       @save-gear="saveGear"
@@ -271,11 +251,6 @@ onUnmounted(() => {
 .recording-banner button { margin-left: auto; background: #3a1512; color: #ff8a7e; border: 1px solid #e0574a; padding: 0.1rem 0.6rem; cursor: pointer; }
 .recording-banner .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: #ff4b3e; animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
-.update-banner {
-  display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0.4rem 0.7rem;
-  border: 1px solid #2fd6a6; border-radius: 4px; background: #10302a; color: #e8e2d0;
-}
-.update-banner button { background: #2fd6a6; color: #0f0d0a; border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
 .error { color: #e07a5f; }
 .guide-folded { color: #a59d8a; margin-bottom: 0.6rem; }
 .guide-folded summary { cursor: pointer; margin-bottom: 0.4rem; }

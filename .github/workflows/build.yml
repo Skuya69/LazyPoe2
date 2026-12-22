@@ -1,0 +1,43 @@
+# Tests, then builds the Windows installer. Download it from the run's page ("Artifacts").
+# No secrets, no release: nothing is published.
+name: Build installer
+
+on:
+  push:
+    branches: [main, trade-filters, fork-0.3.35]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      # Builds the frontend first: the Rust code embeds it.
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets
+      - run: npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LazyPoe2-installer
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error

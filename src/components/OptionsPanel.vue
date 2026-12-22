@@ -19,8 +19,8 @@ import ItemCheckSettings from "./ItemCheckSettings.vue";
 import ExperimentalSettings from "./ExperimentalSettings.vue";
 import AboutSettings from "./AboutSettings.vue";
 import BackupSettings from "./BackupSettings.vue";
+import ClaudeSettings from "./ClaudeSettings.vue";
 import LeagueSetting from "./LeagueSetting.vue";
-import ChatCommandSettings from "./ChatCommandSettings.vue";
 
 const props = defineProps<{ startUnlock?: boolean; startSearch?: { text: string } | null }>();
 
@@ -32,12 +32,12 @@ interface Section {
 
 const SECTIONS: Section[] = [
   { id: "shortcuts", title: "Shortcuts", component: ShortcutSettings },
-  { id: "chat", title: "Chat commands", component: ChatCommandSettings },
   { id: "window", title: "Language and window", component: WindowSettings },
   { id: "overlay", title: "Overlay", component: OverlaySettings },
   { id: "currencies", title: "Currency bar", component: CurrencySettings },
   { id: "prices", title: "Prices", component: PriceSettings },
   { id: "trade", title: "Price check", component: TradeSettings },
+  { id: "claude", title: "Claude and my build", component: ClaudeSettings },
   { id: "profiles", title: "Build profiles", component: ProfileSettings },
   { id: "items", title: "Item check", component: ItemCheckSettings },
   { id: "maps", title: "Map check", component: MapCheckSettings },

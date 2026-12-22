@@ -31,8 +31,7 @@ const sections = computed<Section[]>(() => {
     {
       icon: "coins", title: "Wealth",
       steps: [
-        "Send /played sends the existing command once and waits up to 5 seconds for Client.txt. Wealth returns with success or an error while the game remains in front; Refresh stays a separate click.",
-        "Closing, minimizing or leaving Wealth cancels the automatic return. Switching to another application prevents focus being taken: reopen Wealth manually to see the result. A late answer never reopens it or sends another command.",
+        "Name your Currency tab once. Then open it in the game and click Refresh: the screen is read once per click, and nothing is sent to the game.",
         "The history keeps the last 200 readings of each league, on this PC only. Past that, the oldest reading of that league is removed; other leagues keep theirs.",
       ].map((step) => t(step)),
     },
@@ -108,6 +107,15 @@ const sections = computed<Section[]>(() => {
       ].map((step) => t(step, { key: mod })),
     },
     {
+      icon: "search",
+      title: "Claude and my build",
+      steps: [
+        "Options → Claude and my build: paste a Path of Building code, write your goal, and list the items you look for (or fill the list from the build you aim for).",
+        "Check an item as usual: a ★ banner tells you when it is one you look for, and which modifiers it has or lacks.",
+        "To ask the Claude app about your build or the item you just checked, tick “Let Claude read my build” and connect it once, as explained there.",
+      ].map((step) => t(step)),
+    },
+    {
       icon: "user",
       title: "Build profiles and backup",
       steps: [
@@ -125,12 +133,6 @@ const sections = computed<Section[]>(() => {
         "Well of Souls: check your item first ({mod}), then press {key} on the options offered: each one's tier shows.",
         "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.",
       ].map((step) => t(step, { key: keyLabel(k?.screenRead), mod })),
-    },
-    !!s?.chatCommands && {
-      icon: "house",
-      title: "Go to hideout",
-      key: k?.hideout,
-      steps: [t("Press {key}: /hideout is typed in the game chat.", { key: keyLabel(k?.hideout) })],
     },
     {
       icon: "panels-top-left",

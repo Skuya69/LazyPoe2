@@ -7,15 +7,6 @@ export function num(n: number): string {
   if (n > 0 && n < 0.005) return "<0.01";
   return two.format(Math.abs(n) < 0.005 ? 0 : n);
 }
-export const signed = (n: number) => (n >= 0.005 ? `+${num(n)}` : num(n));
-
-/** "1 h 02 min", "12 min", "45 s". */
-export function duration(seconds: number): string {
-  if (seconds < 60) return `${Math.round(seconds)} s`;
-  const minutes = Math.round(seconds / 60);
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
-}
-
 const pad = (n: number) => String(n).padStart(2, "0");
 const MONTHS = {
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],

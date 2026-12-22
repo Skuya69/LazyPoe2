@@ -15,6 +15,8 @@ permissions:
 
 jobs:
   update:
+    # The fork's app downloads the original's data: nothing to refresh here.
+    if: github.repository == 'andyanthoine/LazyPoe2'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

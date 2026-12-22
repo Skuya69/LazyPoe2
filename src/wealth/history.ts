@@ -2,7 +2,6 @@
 // reading of every other tab of the league, and the prices of that moment (never recomputed).
 import type { Count } from "./count";
 import type { ReadSlot } from "./reader";
-import type { PlayedMark } from "./played";
 import { migrateV1 } from "./migrate";
 
 export interface Tab { id: string; name: string; league: string }
@@ -18,7 +17,6 @@ export interface Point {
   readings: Record<string, Reading>;
   /** Prices in the league's primary currency, as they were; null: none were available. */
   quote: Omit<Quote, "league"> | null;
-  played: PlayedMark | null;
 }
 export interface Archive { version: 2; tabs: Tab[]; points: Point[] }
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -100,7 +98,7 @@ export function removeTab(archive: Archive, tabId: string): Archive {
 }
 
 /** Adds the reading of one tab; the league's other tabs keep their latest one. */
-export function addReading(archive: Archive, tabId: string, rows: ReadSlot[], quote: Quote, at: number, played: PlayedMark | null): Archive {
+export function addReading(archive: Archive, tabId: string, rows: ReadSlot[], quote: Quote, at: number): Archive {
   const tab = archive.tabs.find((t) => t.id === tabId);
   if (!tab) throw new Error("Choose the tab open in the game.");
   if (!sameLeague(tab.league, quote.league)) throw new Error("These prices are for another league.");
@@ -110,7 +108,7 @@ export function addReading(archive: Archive, tabId: string, rows: ReadSlot[], qu
   const readings = { ...Object.fromEntries(Object.entries(before).filter(([id]) => known.has(id))), [tabId]: { at, counts } };
   const names = new Set(Object.values(readings).flatMap((r) => Object.keys(r.counts)));
   const point: Point = {
-    id: crypto.randomUUID(), league: tab.league, at, tabId, readings, played,
+    id: crypto.randomUUID(), league: tab.league, at, tabId, readings,
     quote: { fetchedAt: quote.fetchedAt, units: quote.units, values: Object.fromEntries(Object.entries(quote.values).filter(([n]) => names.has(n))) },
   };
   // A deep copy: later price refreshes never change a saved point.

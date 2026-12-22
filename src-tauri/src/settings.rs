@@ -74,9 +74,6 @@ pub struct Shortcuts {
     /// Copies the hovered item and opens its search on the trade site, in the browser.
     #[serde(default = "default_trade_site")]
     pub trade_site: Binding,
-    /// Chat command: types /hideout in the game (only while chat commands are turned on).
-    #[serde(default = "default_hideout")]
-    pub hideout: Binding,
     /// Reads the modifiers on screen (OCR), for what can't be copied (the Well of Souls…).
     #[serde(default = "default_screen_read")]
     pub screen_read: Binding,
@@ -101,7 +98,6 @@ impl Default for Shortcuts {
             notepad: Binding::none(),
             trade_search: default_trade_search(),
             trade_site: default_trade_site(),
-            hideout: default_hideout(),
             screen_read: default_screen_read(),
             compare: Binding::none(),
             advanced_crafting: Binding::none(),
@@ -112,12 +108,12 @@ impl Default for Shortcuts {
 
 impl Shortcuts {
     /// Every shortcut that acts when pressed (all but `keep_open`, held), with its name for the log.
-    fn pressed(&mut self) -> [(&'static str, &mut Binding); 12] {
+    fn pressed(&mut self) -> [(&'static str, &mut Binding); 11] {
         // Every field named: a new shortcut doesn't compile until it is listed here.
-        let Self { mod_check, mod_check_sticky, keep_open: _, close_overlay, show_window, trade_search, trade_site, hideout, screen_read, compare, advanced_crafting, advanced_trading, notepad } = self;
+        let Self { mod_check, mod_check_sticky, keep_open: _, close_overlay, show_window, trade_search, trade_site, screen_read, compare, advanced_crafting, advanced_trading, notepad } = self;
         [
             ("mod check", mod_check), ("mod check (stays open)", mod_check_sticky), ("close overlay", close_overlay), ("open window", show_window),
-            ("price check", trade_search), ("trade site", trade_site), ("hideout", hideout), ("screen read", screen_read), ("compare", compare), ("advanced crafting", advanced_crafting), ("advanced trading", advanced_trading), ("notepad", notepad),
+            ("price check", trade_search), ("trade site", trade_site), ("screen read", screen_read), ("compare", compare), ("advanced crafting", advanced_crafting), ("advanced trading", advanced_trading), ("notepad", notepad),
         ]
     }
 
@@ -132,7 +128,6 @@ impl Shortcuts {
             notepad: Binding::none(),
             trade_search: Binding::none(),
             trade_site: Binding::none(),
-            hideout: Binding::none(),
             screen_read: Binding::none(),
             compare: Binding::none(),
             advanced_crafting: Binding::none(),
@@ -233,10 +228,6 @@ fn typed_binding(binding: &Binding, layout: &impl Fn(u32) -> Option<char>) -> Op
     let modifiers = binding.modifiers.iter().map(String::as_str);
     let label = modifiers.chain([name.as_str()]).collect::<Vec<_>>().join(" + ");
     Some(Binding { code, label, ..binding.clone() })
-}
-
-fn default_hideout() -> Binding {
-    Binding::key("F5", 0x74, &[], "F5")
 }
 
 fn default_trade_site() -> Binding {
@@ -626,29 +617,46 @@ pub struct Settings {
     pub item_check: ItemCheck,
     /// The user's own gear, saved by hand from a copy in game (slot → item text), to compare with.
     pub my_gear: std::collections::HashMap<String, String>,
-    /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
-    /// the user turns them on, at their own risk.
-    pub chat_commands: bool,
-    /// Wealth's "Send /played" button: a chat command too, with its own switch, so that neither
-    /// turns the other on.
-    pub played_command: bool,
+    /// What the Claude app may read (Options → Claude and my build).
+    pub claude: ClaudeSettings,
     /// Order of the option sections (ids), as the user arranged them; missing ones go last.
     pub options_order: Vec<String>,
     /// Option sections the user collapsed.
     pub options_collapsed: Vec<String>,
     /// Hidden options UI only; features and shortcuts remain active.
     pub options_hidden: Vec<String>,
-    /// Looks for a new version on GitHub once a day.
-    pub check_updates: bool,
     /// Quits LazyPoe2 once Path of Exile 2, seen running this session, has been closed for a while.
     pub quit_with_game: bool,
-    /// Last update check, in seconds since 1970.
-    pub last_update_check: u64,
     /// Name or e-mail used for a donation, and the code received for it (hides the donate button).
     pub supporter: Option<SupporterCode>,
     /// The version whose "What's new" the user has seen. Empty in settings from before it existed
     /// (so an update shows it); a new install starts at its own version (nothing to show).
     pub last_seen_version: String,
+}
+
+/// "Claude and my build": read by the Claude app through mcp.rs, only while `enabled`.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ClaudeSettings {
+    pub enabled: bool,
+    /// What the user wants from their build, in their words.
+    pub goal: String,
+    pub build: Option<ImportedBuild>,
+    /// The build they aim for, if they have one.
+    pub target: Option<ImportedBuild>,
+    /// The items they are looking for, as they wrote them (src/item/wanted.ts).
+    pub wanted: String,
+}
+
+/// A Path of Building build, already turned into text (src/item/pob.ts).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ImportedBuild {
+    /// "Lich, level 73".
+    pub title: String,
+    /// Seconds since 1970.
+    pub imported_at: u64,
+    pub text: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -668,7 +676,7 @@ impl Default for Settings {
             alt_shortcuts: Shortcuts::none(),
             overlay: OverlaySettings::default(),
             hot_corner: HotCorner::default(),
-            language: "auto".into(),
+            language: "en".into(),
             show_chances: true,
             screen_read: true,
             screen_read_follow: true,
@@ -683,14 +691,11 @@ impl Default for Settings {
             map_check: MapCheck::default(),
             item_check: ItemCheck::default(),
             my_gear: Default::default(),
-            chat_commands: false,
-            played_command: false,
+            claude: ClaudeSettings::default(),
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
             options_hidden: Vec::new(),
-            check_updates: true,
             quit_with_game: false,
-            last_update_check: 0,
             supporter: None,
             last_seen_version: String::new(),
         }
@@ -822,7 +827,7 @@ fn migrate_gear(gear: &mut std::collections::HashMap<String, String>) {
     }
 }
 
-fn read_settings(path: &Path) -> Result<Settings, String> {
+pub fn read_settings(path: &Path) -> Result<Settings, String> {
     let mut last = String::new();
     for attempt in 0..5 {
         if attempt > 0 {
@@ -1000,18 +1005,18 @@ mod tests {
         assert!(old.overlay.hidden_sections.is_empty());
     }
 
-    /// Both go against GGG's rule: each only by the user's own choice, never through the other.
+    /// Settings saved by the original still load: what this fork removed is left out.
     #[test]
-    fn chat_commands_are_off_and_separate() {
-        for (saved, expected) in [
-            ("{}", (false, false)),
-            (r#"{"chatCommands":true}"#, (true, false)),
-            (r#"{"playedCommand":true}"#, (false, true)),
-        ] {
-            let s: Settings = serde_json::from_str(saved).unwrap();
-            assert_eq!((s.chat_commands, s.played_command), expected, "{saved}");
-        }
-        assert!(!Settings::default().played_command);
+    fn removed_settings_are_ignored() {
+        let old = r#"{"chatCommands":true,"playedCommand":true,"checkUpdates":true,"savedSearches":[],"language":"fr",
+            "shortcuts":{"modCheck":{"code":"KeyV","vk":86,"modifiers":["Alt"],"label":"Alt + V"},
+            "keepOpen":{"code":"AltLeft","vk":18,"modifiers":[],"label":"Alt"},
+            "closeOverlay":{"code":"Escape","vk":27,"modifiers":[],"label":"Escape"},
+            "hideout":{"code":"F5","vk":116,"modifiers":[],"label":"F5"}}}"#;
+        let s: Settings = serde_json::from_str(old).unwrap();
+        assert_eq!(s.language, "fr");
+        let saved = serde_json::to_string(&s).unwrap();
+        assert!(!saved.contains("chatCommands") && !saved.contains("playedCommand") && !saved.contains("hideout"));
     }
 
     #[test]
@@ -1078,7 +1083,6 @@ mod tests {
         assert_eq!(s.language, "fr");
         assert!(!s.show_chances);
         // Fields added later take their defaults.
-        assert!(s.check_updates);
         assert!(!s.quit_with_game);
         assert!(s.overlay.two_columns);
         assert_eq!(s.text_colors.can_roll, TextColors::default().can_roll);
@@ -1356,7 +1360,6 @@ mod shortcut_tests {
             // Numpad with Num Lock off, an unknown key, one typed through an input method: kept.
             compare: bind("Numpad1", 0x23, &[], "Num 1"),
             notepad: bind("LaunchApp1", 0xB6, &["Alt"], "Alt + LaunchApp1"),
-            hideout: bind("KeyA", 229, &["Alt"], "Alt + A"),
             keep_open: bind("AltRight", 0x12, &[], "Alt"),
             ..Shortcuts::none()
         };

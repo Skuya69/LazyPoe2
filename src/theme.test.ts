@@ -81,7 +81,6 @@ describe("theme persistence", () => {
   };
   for (const [file, rule, kept] of [
    ["./components/WealthPanel.vue", "button.refresh", ".wealth .refresh"],
-   ["./views/MainView.vue", ".update-banner button", ".update-banner button"],
   ]) {
    expect(lists[0]).toContain(kept);
    const body = css(file).split(`\n${rule} {`)[1]?.split("}")[0] ?? "";

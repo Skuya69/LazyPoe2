@@ -1,8 +1,7 @@
 // One click on Refresh: one screen read, then one point in the history. No timer, no retry.
 import type { ImageData } from "./glyphs";
 import type { ReadSlot } from "./reader";
-import { addReading, pointsOf, sameLeague, type Archive, type Quote } from "./history";
-import { markOf, previousReading, type PlayedSource } from "./played";
+import { addReading, sameLeague, type Archive, type Quote } from "./history";
 import { currentLeague, type PriceLeague } from "../prices";
 
 /** The league of the options ("" = the current softcore one, as the prices resolve it); "" while unknown. */
@@ -17,7 +16,6 @@ export interface RefreshParts {
   read(image: ImageData): ReadSlot[];
   /** The league's prices, fetched again when stale; null when there are none. */
   prices(): Promise<Quote | null>;
-  played: PlayedSource;
   now(): number;
 }
 
@@ -31,7 +29,5 @@ export async function refresh(archive: Archive, league: string, tabId: string, p
   const rows = parts.read(image);
   const quote = await pricing;
   if (!quote || !sameLeague(quote.league, league) || !quote.units.divine) throw new Error(`No prices for ${league} yet. Nothing was saved.`);
-  const answers = await parts.played.recent().catch(() => []);
-  const previous = previousReading(pointsOf(archive, league), league, tabId)?.played ?? null;
-  return addReading(archive, tabId, rows, quote, at, markOf(answers, at, previous));
+  return addReading(archive, tabId, rows, quote, at);
 }

@@ -23,8 +23,6 @@ const API: Record<string, string[]> = {
   emit: ["core:event:allow-emit"],
   getVersion: ["core:app:allow-version"],
   openUrl: ["opener:allow-open-url"],
-  check: ["updater:allow-check"],
-  relaunch: ["process:allow-restart"],
   enable: ["autostart:allow-enable"],
   disable: ["autostart:allow-disable"],
   isEnabled: ["autostart:allow-is-enabled"],
@@ -72,7 +70,6 @@ function needed(start: string[]): string[] {
       for (const [, method] of code.matchAll(/(?:getCurrentWindow\(\)|\bwin\(\))\.(\w+)\(/g)) out.add(`core:window:allow-${kebab(method)}`);
       if (/\bwindow = getCurrentWindow\(\)/.test(code)) for (const [, method] of code.matchAll(/await window\.(\w+)\(/g)) out.add(`core:window:allow-${kebab(method)}`);
       if (code.includes("data-tauri-drag-region")) ["start-dragging", "internal-toggle-maximize"].forEach((p) => out.add(`core:window:allow-${p}`));
-      if (code.includes(".downloadAndInstall(")) out.add("updater:allow-download-and-install");
       for (const i of importsOf(file)) {
         const body = file.endsWith(".vue") || file === "./main.ts" ? true : uses(i.local);
         if (!body) continue;

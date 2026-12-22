@@ -1,5 +1,4 @@
 mod backup;
-mod chat_command;
 mod crash;
 mod game_exit;
 mod debug;
@@ -9,10 +8,10 @@ mod hotkeys;
 mod item_copy;
 mod labels;
 mod log;
+mod mcp;
 mod ocr;
 mod overlay;
 mod note_overlay;
-mod played;
 mod prices;
 mod saved;
 mod settings;
@@ -156,6 +155,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
         let event = match copied {
             Ok(text) => {
                 debug::line(format!("[copy] item text received:\n{text}"));
+                mcp::remember_item(&app, &text);
                 // Pinned overlay: shown in another overlay window, if the user wants the pinned one kept.
                 let window = overlay::target_for_new_item(&app);
                 ItemCopyEvent::Copied { text, trade: shown, window }
@@ -273,6 +273,11 @@ fn screen_read(app: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Started by the Claude app: answers it, without any window, and stops with it.
+    if mcp::requested() {
+        mcp::serve();
+        return;
+    }
     tauri::Builder::default()
         // Must be the first plugin: a second launch just shows the running copy's window.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main_window(app)))
@@ -287,8 +292,6 @@ pub fn run() {
                 })
                 .build(),
         )
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .on_window_event(tray::on_window_event)
         .manage(overlay::OverlayState::default())
@@ -301,8 +304,6 @@ pub fn run() {
             note_overlay::hide_note,
             note_overlay::edit_note,
             wealth::wealth_capture,
-            played::played_answers,
-            played::send_played,
             overlay::show_overlay,
             overlay::hide_overlay,
             overlay::overlay_max_height,
@@ -347,6 +348,7 @@ pub fn run() {
             debug::open_debug_report,
             supporter::supporter_status,
             supporter::unlock_supporter,
+            mcp::claude_program,
         ])
         .setup(|app| {
             let handle = app.handle().clone();

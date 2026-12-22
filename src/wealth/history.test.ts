@@ -20,50 +20,50 @@ describe("totals in divines", () => {
   it("converts at the point's own rates and never counts an unknown as zero", () => {
     const a = addReading(withTabs("t"), "t", [
       row("Divine Orb", exact(2)), row("Chaos Orb", exact(10)), row("Vaal Orb", exact(3)), row("Regal Orb", exact(0)), row("Exalted Orb", { kind: "unknown" }),
-    ], quote, 100, null);
+    ], quote, 100);
     expect(totalOf(a.points[0]!)).toEqual({ divine: 2.5, unreadable: 1, unpriced: 1 });
     expect(unitPrice(a.points[0]!, "Chaos Orb", "exalted")).toBe(15);
     expect(a.points[0]!.quote!.values).not.toHaveProperty("Unused");
   });
   it("counts an abbreviated counter for its lower bound", () => {
-    const a = addReading(withTabs("t"), "t", [row("Chaos Orb", { kind: "approximate", lower: 2000, upperExclusive: 2100 })], quote, 100, null);
+    const a = addReading(withTabs("t"), "t", [row("Chaos Orb", { kind: "approximate", lower: 2000, upperExclusive: 2100 })], quote, 100);
     expect(totalOf(a.points[0]!).divine).toBe(100);
   });
   it("keeps each point's archived rates when the prices change", () => {
     const changing = structuredClone(quote);
-    let a = addReading(withTabs("t"), "t", [row("Chaos Orb", exact(20))], changing, 100, null);
+    let a = addReading(withTabs("t"), "t", [row("Chaos Orb", exact(20))], changing, 100);
     changing.values["Chaos Orb"] = 60;
-    a = addReading(a, "t", [row("Chaos Orb", exact(20))], changing, 200, null);
+    a = addReading(a, "t", [row("Chaos Orb", exact(20))], changing, 200);
     expect(series(a, "standard").map((p) => p.value)).toEqual([1, 2]);
   });
   it("has no value, rather than zero, without a divine rate", () => {
-    const a = addReading(withTabs("t"), "t", [row("Chaos Orb", exact(20))], { ...quote, units: { exalted: 2 } }, 100, null);
+    const a = addReading(withTabs("t"), "t", [row("Chaos Orb", exact(20))], { ...quote, units: { exalted: 2 } }, 100);
     expect(totalOf(a.points[0]!).divine).toBeNull();
     expect(series(a, "Standard")).toEqual([]);
   });
   it("refuses another league's prices", () => {
-    expect(() => addReading(withTabs("t"), "t", [], { ...quote, league: "Other" }, 1, null)).toThrow(/league/);
+    expect(() => addReading(withTabs("t"), "t", [], { ...quote, league: "Other" }, 1)).toThrow(/league/);
   });
 });
 
 describe("tabs", () => {
   it("adds the latest reading of the other tabs to the total", () => {
-    let a = addReading(withTabs("a", "b"), "a", [row("Divine Orb", exact(3))], quote, 100, null);
-    a = addReading(a, "b", [row("Divine Orb", exact(4))], quote, 200, null);
-    a = addReading(a, "a", [row("Divine Orb", exact(5))], quote, 300, null);
+    let a = addReading(withTabs("a", "b"), "a", [row("Divine Orb", exact(3))], quote, 100);
+    a = addReading(a, "b", [row("Divine Orb", exact(4))], quote, 200);
+    a = addReading(a, "a", [row("Divine Orb", exact(5))], quote, 300);
     expect(series(a, "Standard").map((p) => p.value)).toEqual([3, 7, 9]);
     expect(a.points[2]!.readings.b!.at).toBe(200);
   });
   it("removes a tab with its data, from every point", () => {
-    let a = addReading(withTabs("a", "b"), "a", [row("Divine Orb", exact(3))], quote, 100, null);
-    a = addReading(a, "b", [row("Divine Orb", exact(4))], quote, 200, null);
-    a = addReading(a, "a", [row("Divine Orb", exact(5))], quote, 300, null);
+    let a = addReading(withTabs("a", "b"), "a", [row("Divine Orb", exact(3))], quote, 100);
+    a = addReading(a, "b", [row("Divine Orb", exact(4))], quote, 200);
+    a = addReading(a, "a", [row("Divine Orb", exact(5))], quote, 300);
     const left = removeTab(a, "a");
     expect(left.tabs.map((t) => t.id)).toEqual(["b"]);
     expect(JSON.stringify(left)).not.toContain('"a"');
     expect(series(left, "Standard").map((p) => [p.at, p.value])).toEqual([[200, 4], [300, 4]]);
     // It doesn't come back with the next reading, and removing the last one leaves nothing.
-    expect(Object.keys(addReading(left, "b", [], quote, 400, null).points[2]!.readings)).toEqual(["b"]);
+    expect(Object.keys(addReading(left, "b", [], quote, 400).points[2]!.readings)).toEqual(["b"]);
     expect(removeTab(left, "b")).toEqual(emptyArchive());
     expect(a.points).toHaveLength(3);
   });
@@ -79,7 +79,7 @@ describe("tabs", () => {
 describe("storage", () => {
   it("comes back as saved, and keeps the last points only", () => {
     let a = withTabs("t");
-    for (let i = 0; i < RETENTION + 5; i++) a = addReading(a, "t", [row("Chaos Orb", exact(i))], quote, i, null);
+    for (let i = 0; i < RETENTION + 5; i++) a = addReading(a, "t", [row("Chaos Orb", exact(i))], quote, i);
     expect(a.points).toHaveLength(RETENTION);
     const s = storage();
     saveArchive(s, a);
@@ -88,10 +88,10 @@ describe("storage", () => {
   it("keeps the last points of each league, whatever the others hold", () => {
     const other: Quote = { ...quote, league: "Other" };
     let a: Archive = { ...emptyArchive(), tabs: [{ id: "s", name: "s", league: "Standard" }, { id: "o", name: "o", league: "Other" }] };
-    a = addReading(a, "o", [row("Chaos Orb", exact(1))], other, -1, null);
+    a = addReading(a, "o", [row("Chaos Orb", exact(1))], other, -1);
     // Points saved without a league name are a group of their own, never removed for another league.
     a.points.unshift({ ...a.points[0]!, id: "no league", league: "" });
-    for (let i = 0; i < RETENTION + 5; i++) a = addReading(a, "s", [row("Chaos Orb", exact(i))], quote, i, null);
+    for (let i = 0; i < RETENTION + 5; i++) a = addReading(a, "s", [row("Chaos Orb", exact(i))], quote, i);
     expect(pointsOf(a, "standard").map((p) => p.at)).toEqual(Array.from({ length: RETENTION }, (_, i) => i + 5));
     expect(pointsOf(a, "Other").map((p) => p.at)).toEqual([-1]);
     expect(pointsOf(a, "").map((p) => p.id)).toEqual(["no league"]);

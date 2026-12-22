@@ -71,7 +71,7 @@ const apply = (yes: boolean) =>
       <input v-model="leaveOutPersonal" type="checkbox" />
       <span>
         <span class="name">{{ t("Leave out personal data") }}</span>
-        <span class="help">{{ t("Your account name and supporter code stay out of the file.") }}</span>
+        <span class="help">{{ t("Your account name, supporter code, imported builds, goal and wanted items stay out of the file.") }}</span>
       </span>
     </label>
 
